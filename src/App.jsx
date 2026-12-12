@@ -242,8 +242,8 @@ function FileModal({ file, lab, onClose, toast }) {
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div role="dialog" aria-modal="true" aria-label={`Preview of ${file.name}`}
-        className="pop flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-[18px] border border-gray-100 bg-white shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-gray-100 px-6 py-4">
+        className="pop flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-[18px] border-0 bg-white shadow-2xl">
+        <div className="flex items-center gap-3 px-5 py-3.5">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ice">
             <FileIcon name={file.name} className="h-6 w-6" />
           </div>
@@ -264,7 +264,7 @@ function FileModal({ file, lab, onClose, toast }) {
           <Highlighted text={file.content} name={file.name} numbers />
         </div>
 
-        <div className="border-t border-gray-100 bg-white px-6 py-4">
+        <div className="bg-white px-5 py-3.5">
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btnDark}
               onClick={() => { downloadBlob(file.name, file.content); toast(`Downloaded ${file.name}`); }}>
