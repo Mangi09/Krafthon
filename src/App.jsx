@@ -685,6 +685,9 @@ function ScoreRing({ score, total }) {
   );
 }
 
+const ACCENT = ['#2563EB', '#D97706', '#7C3AED', '#10B981'];
+const DOTS = { backgroundImage: 'radial-gradient(rgba(17,24,39,0.06) 1px, transparent 1px)', backgroundSize: '16px 16px' };
+
 function QuizCard({ lab, answers, answer, reset, score }) {
   const qs = lab.quiz || [];
   const n = qs.length;
@@ -696,28 +699,18 @@ function QuizCard({ lab, answers, answer, reset, score }) {
   const has = chosen !== undefined;
   const correct = has && chosen === q.answer;
   const paper = PAPER[idx % PAPER.length];
-  const remaining = Math.max(0, n - 1 - idx);
+  const accent = ACCENT[idx % ACCENT.length];
 
   const pick = (oi) => { if (has) return; answer(idx, oi); setFlipped(true); };
   const next = () => { setFlipped(false); setIdx(idx + 1); };
   const playAgain = () => { reset(); setFlipped(false); setIdx(0); };
 
   const header = (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <span className="text-xs font-bold uppercase tracking-[0.14em] text-mute">End-of-Lab Quick Check</span>
-        <h2 className="text-xl font-semibold tracking-tight text-ink">{idx >= n ? 'Final score' : `Card ${idx + 1} of ${n}`}</h2>
-      </div>
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-1.5" aria-hidden>
-          {qs.map((_, i) => (
-            <span key={i} className={`h-1.5 rounded-full transition-all ${i === idx ? 'w-6 bg-primary' : answers[i] !== undefined ? 'w-3 bg-ok' : 'w-3 bg-gray-200'}`} />
-          ))}
-        </div>
-        <span className={`${pill} bg-amberbg !px-3 !py-1.5 text-sm text-amberfg`} aria-live="polite">
-          <TrophyD className="h-4 w-4 text-amberic" /> Score {score} / {n}
-        </span>
-      </div>
+    <div className="mx-auto flex max-w-[520px] items-center justify-between gap-3">
+      <span className="text-xs font-bold uppercase tracking-[0.14em] text-mute">End-of-Lab Quick Check</span>
+      <span className={`${pill} bg-amberbg !px-3 !py-1.5 text-sm text-amberfg`} aria-live="polite">
+        <TrophyD className="h-4 w-4 text-amberic" /> Score {score} / {n}
+      </span>
     </div>
   );
 
@@ -725,83 +718,98 @@ function QuizCard({ lab, answers, answer, reset, score }) {
     return (
       <section className="pt-5">
         {header}
-        <div className="mx-auto mt-6 max-w-xl">
-          <div className="flipin flex flex-col items-center rounded-2xl bg-sky px-8 py-10 text-center shadow-[0_10px_30px_-12px_rgba(17,24,39,0.25)]">
+        <div className="mx-auto mt-5 max-w-[520px]">
+          <div className="flipin flex flex-col items-center rounded-2xl bg-sky px-8 py-9 text-center shadow-[0_10px_30px_-12px_rgba(17,24,39,0.25)]" style={DOTS}>
             <ScoreRing score={score} total={n} />
-            <h3 className="mt-5 text-xl font-semibold text-[#111827]">{score === n ? 'Perfect score' : score >= n / 2 ? 'Nice work' : 'Keep practicing'}</h3>
+            <h3 className="mt-4 text-xl font-semibold text-[#111827]">{score === n ? 'Perfect score' : score >= n / 2 ? 'Nice work' : 'Keep practicing'}</h3>
             <p className="mt-1 max-w-sm text-sm text-gray-600">
               {score === n ? 'You answered every scenario correctly. This lab is complete.' : `You got ${score} of ${n} right. Replay the deck to lock in the explanations.`}
             </p>
-            <button type="button" onClick={playAgain} className={`${btnDark} mt-6`}><RotateCcw className="h-4 w-4" /> Play Again</button>
+            <button type="button" onClick={playAgain} className={`${btnDark} mt-5`}><RotateCcw className="h-4 w-4" /> Play Again</button>
           </div>
         </div>
       </section>
     );
   }
 
+  const faceBase = 'flip-face relative overflow-hidden rounded-2xl p-6 text-[#111827] shadow-[0_10px_28px_-12px_rgba(17,24,39,0.35)] ring-1 ring-black/5';
+  const bar = (c) => <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: c }} />;
+
   return (
     <section className="pt-5">
       {header}
-      <div className="mx-auto mt-6 max-w-2xl">
-        <div className="relative pb-4">
-          {remaining >= 2 && <div aria-hidden className="absolute inset-0 rounded-2xl shadow-[0_6px_18px_-10px_rgba(17,24,39,0.35)]" style={{ background: PAPER[(idx + 2) % PAPER.length], transform: 'rotate(2.4deg) translateY(10px) scale(.95)' }} />}
-          {remaining >= 1 && <div aria-hidden className="absolute inset-0 rounded-2xl shadow-[0_6px_18px_-10px_rgba(17,24,39,0.35)]" style={{ background: PAPER[(idx + 1) % PAPER.length], transform: 'rotate(-2deg) translateY(6px) scale(.975)' }} />}
+      <div className="mx-auto mt-5 max-w-[520px] px-2">
+        <div className="relative pb-3">
+          {/* peek-out cards behind the active one */}
+          <div aria-hidden className="absolute inset-0 -rotate-2 translate-y-2 rounded-2xl opacity-60 shadow-md ring-1 ring-black/5" style={{ background: PAPER[(idx + 2) % PAPER.length] }} />
+          <div aria-hidden className="absolute inset-0 rotate-1 translate-y-1 rounded-2xl opacity-80 shadow-md ring-1 ring-black/5" style={{ background: PAPER[(idx + 1) % PAPER.length] }} />
 
           <div key={idx} className="deal flip-scene relative">
             <div className="flip-inner" style={{ transform: flipped ? 'rotateY(180deg)' : 'none' }}>
               {/* FRONT */}
-              <div className="flip-face rounded-2xl p-6 text-[#111827] shadow-[0_10px_30px_-12px_rgba(17,24,39,0.3)] sm:p-7"
-                style={{ background: paper, pointerEvents: flipped ? 'none' : 'auto' }} aria-hidden={flipped}>
-                <span className="inline-flex items-center rounded-full bg-[#111827] px-3 py-1 text-xs font-bold text-white">Question {idx + 1}</span>
-                <p className="mt-3 text-lg font-semibold leading-snug">{q.q}</p>
-                <div className="mt-5 space-y-2.5">
+              <div className={faceBase} style={{ backgroundColor: paper, ...DOTS, pointerEvents: flipped ? 'none' : 'auto' }} aria-hidden={flipped}>
+                {bar(accent)}
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-[#111827] ring-1 ring-black/5">Question {idx + 1} of {n}</span>
+                  <div className="flex items-center gap-1.5" aria-hidden>
+                    {qs.map((_, i) => (
+                      <span key={i} className={`h-2 w-2 rounded-full ${i === idx ? 'bg-primary' : answers[i] !== undefined ? 'bg-ok' : 'bg-black/15'}`} />
+                    ))}
+                  </div>
+                </div>
+                <p className="mt-3.5 text-[16px] font-semibold leading-snug">{q.q}</p>
+                <div className="mt-4 space-y-2">
                   {q.options.map((o, oi) => {
                     const isRight = oi === q.answer;
                     const isChosen = chosen === oi;
-                    let ring = 'ring-1 ring-black/5 hover:-translate-y-0.5 hover:shadow-md';
-                    if (has && isRight) ring = 'ring-2 ring-ok';
-                    else if (has && isChosen) ring = 'ring-2 ring-rose-400';
-                    else if (has) ring = 'ring-1 ring-black/5 opacity-60';
+                    let cls = 'border-black/5 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md';
+                    if (has && isRight) cls = 'border-ok ring-1 ring-ok';
+                    else if (has && isChosen) cls = 'border-rose-400 ring-1 ring-rose-400';
+                    else if (has) cls = 'border-black/5 opacity-60';
                     return (
                       <button key={oi} type="button" disabled={has} tabIndex={flipped ? -1 : 0} onClick={() => pick(oi)}
-                        className={`flex w-full items-start gap-3 rounded-xl bg-white px-4 py-3 text-left text-sm shadow-sm transition ${ring}`}>
-                        <span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ice text-xs font-bold text-[#111827]">{String.fromCharCode(65 + oi)}</span>
-                        <span className="flex-1 leading-relaxed">{o}</span>
-                        {has && isRight && <CircleCheck className="h-5 w-5 shrink-0 text-ok" />}
-                        {has && isChosen && !isRight && <CircleX className="h-5 w-5 shrink-0 text-rose-500" />}
+                        className={`group flex w-full items-start gap-2.5 rounded-xl border bg-white px-3.5 py-2.5 text-left text-[13.5px] shadow-[0_1px_2px_rgba(17,24,39,0.06)] transition ${cls}`}>
+                        <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition ${has ? 'bg-ice text-[#111827]' : 'bg-ice text-[#111827] group-hover:bg-primary group-hover:text-white'}`}>{String.fromCharCode(65 + oi)}</span>
+                        <span className="flex-1 leading-snug">{o}</span>
+                        {has && isRight && <CircleCheck className="h-[18px] w-[18px] shrink-0 text-ok" />}
+                        {has && isChosen && !isRight && <CircleX className="h-[18px] w-[18px] shrink-0 text-rose-500" />}
                       </button>
                     );
                   })}
                 </div>
                 {has && (
-                  <div className="mt-5 flex justify-end">
+                  <div className="mt-4 flex justify-end">
                     <button type="button" tabIndex={flipped ? -1 : 0} onClick={() => setFlipped(true)} className={btnDark}>See verdict <ArrowRight className="h-4 w-4" /></button>
                   </div>
                 )}
               </div>
 
               {/* BACK */}
-              <div className="flip-face flip-back flex flex-col rounded-2xl p-6 text-[#111827] shadow-[0_10px_30px_-12px_rgba(17,24,39,0.3)] sm:p-7"
-                style={{ background: has ? (correct ? '#ECFDF5' : '#FFF1F2') : paper, pointerEvents: flipped ? 'auto' : 'none' }} aria-hidden={!flipped}>
+              <div className={`${faceBase} flip-back flex flex-col`}
+                style={{ backgroundColor: has ? (correct ? '#ECFDF5' : '#FFF1F2') : paper, ...DOTS, pointerEvents: flipped ? 'auto' : 'none' }} aria-hidden={!flipped}>
+                {bar(has ? (correct ? '#10B981' : '#F43F5E') : accent)}
                 {has && (
                   <>
-                    <div className="flex items-center gap-3">
-                      {correct ? <CircleCheck className="h-11 w-11 text-ok" strokeWidth={2.25} /> : <CircleX className="h-11 w-11 text-rose-500" strokeWidth={2.25} />}
-                      <h3 className="text-2xl font-bold tracking-tight">{correct ? 'Correct!' : 'Not quite'}</h3>
+                    <div className="flex items-center justify-between">
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold text-white shadow-sm ${correct ? 'bg-ok' : 'bg-rose-500'}`}>
+                        {correct ? <CircleCheck className="h-4 w-4" strokeWidth={2.5} /> : <CircleX className="h-4 w-4" strokeWidth={2.5} />}
+                        {correct ? 'Correct!' : 'Not quite'}
+                      </span>
+                      <span className="text-xs font-semibold text-gray-500">Question {idx + 1} of {n}</span>
                     </div>
-                    <div className="mt-4 rounded-xl bg-white/80 px-4 py-3 text-sm">
-                      <p className="text-xs font-bold uppercase tracking-wide text-mute">Your answer</p>
-                      <p className="mt-0.5 font-medium">{String.fromCharCode(65 + chosen)}. {q.options[chosen]}</p>
+                    <div className="mt-3.5 rounded-xl bg-white p-4 text-[13.5px] shadow-sm ring-1 ring-black/5">
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-mute">Your answer</p>
+                      <p className="mt-0.5 font-medium leading-snug">{String.fromCharCode(65 + chosen)}. {q.options[chosen]}</p>
+                      {!correct && (
+                        <div className="mt-2.5 rounded-lg bg-emerald-100 px-3 py-2 ring-1 ring-ok/60">
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">Correct answer</p>
+                          <p className="mt-0.5 font-semibold leading-snug text-emerald-900">{String.fromCharCode(65 + q.answer)}. {q.options[q.answer]}</p>
+                        </div>
+                      )}
+                      <p className="mt-3 border-t border-gray-100 pt-3 leading-relaxed text-gray-700">{q.explain}</p>
                     </div>
-                    {!correct && (
-                      <div className="mt-2.5 rounded-xl bg-emerald-100 px-4 py-3 text-sm ring-2 ring-ok/60">
-                        <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Correct answer</p>
-                        <p className="mt-0.5 font-semibold text-emerald-900">{String.fromCharCode(65 + q.answer)}. {q.options[q.answer]}</p>
-                      </div>
-                    )}
-                    <p className="mt-4 text-sm leading-relaxed text-gray-700">{q.explain}</p>
-                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-                      <button type="button" tabIndex={flipped ? 0 : -1} onClick={() => setFlipped(false)} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink shadow-sm transition hover:bg-gray-50">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+                      <button type="button" tabIndex={flipped ? 0 : -1} onClick={() => setFlipped(false)} className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-sm font-semibold text-ink shadow-sm ring-1 ring-black/5 transition hover:bg-gray-50">
                         <RotateCcw className="h-4 w-4" /> Flip Back
                       </button>
                       <button type="button" tabIndex={flipped ? 0 : -1} onClick={next} className={btnDark}>
