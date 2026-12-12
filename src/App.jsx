@@ -47,11 +47,11 @@ function loadStore() {
 
 const pill = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold';
 const btnIce =
-  'inline-flex items-center justify-center gap-2 rounded-xl bg-ice px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-ice2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 rounded-lg bg-ice px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-ice2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 disabled:opacity-50';
 const btnDark =
-  'inline-flex items-center justify-center gap-2 rounded-xl bg-tile px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-black focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 rounded-lg bg-tile px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-black focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 disabled:opacity-50';
 const inputCls =
-  'w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-gray-400 transition focus:border-gray-400 focus:outline-none focus:ring-2 focus:ring-ice2';
+  'w-full rounded-xl border border-transparent bg-canvas px-3.5 py-2.5 text-sm text-ink placeholder:text-gray-400 transition focus:border-gray-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ice2';
 const labelCls = 'mb-1.5 block text-xs font-semibold uppercase tracking-wide text-mute';
 
 /* ------------------------------------------------------------------ */
@@ -138,7 +138,7 @@ function FileChip({ file, onOpen }) {
     <button
       type="button"
       onClick={() => onOpen(file)}
-      className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 font-mono text-[13px] text-ink transition hover:border-gray-300 hover:bg-ice"
+      className="inline-flex items-center gap-2 rounded-lg bg-ice px-3 py-1.5 font-mono text-xs text-ink transition hover:bg-ice2"
     >
       <FileCode2 className="h-4 w-4 text-mute" /> {file.name}
     </button>
@@ -224,12 +224,11 @@ function LabSwitcher({ labs, active, onSelect, onNew }) {
   return (
     <div className="relative min-w-0" ref={ref}>
       <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}
-        className="flex max-w-[22rem] items-center gap-3 rounded-xl border border-line bg-white px-3 py-2 text-left transition hover:bg-ice">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-tile text-white">
-          <LabIcon name={active.icon} className="h-4 w-4" />
+        className="flex max-w-[24rem] items-center gap-2.5 rounded-lg bg-ice px-2.5 py-1.5 text-left transition hover:bg-ice2">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-tile text-white">
+          <LabIcon name={active.icon} className="h-3.5 w-3.5" />
         </span>
         <span className="hidden min-w-0 sm:block">
-          <span className="block text-[10px] font-semibold uppercase tracking-wider text-mute">Active lab</span>
           <span className="block truncate text-sm font-semibold text-ink">{active.title || 'Untitled Lab'}</span>
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-mute transition ${open ? 'rotate-180' : ''}`} />
@@ -266,22 +265,12 @@ function LabSwitcher({ labs, active, onSelect, onNew }) {
 
 function TopBar({ labs, active, mode, setMode, onSelect, onNew }) {
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-line bg-white px-5">
-      <div className="flex min-w-0 items-center gap-4">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-tile text-white"><FlaskConical className="h-5 w-5" /></span>
-          <span className="hidden text-[15px] font-bold tracking-tight text-ink md:block">KraftLab Studio</span>
-          <span className={`${pill} hidden bg-amberbg text-amberfg md:inline-flex`}>
-            <Sparkles className="h-3.5 w-3.5 text-amberic" /> Pro
-          </span>
-        </div>
-        <span className="hidden h-6 w-px bg-line md:block" />
-        <LabSwitcher labs={labs} active={active} onSelect={onSelect} onNew={onNew} />
-      </div>
-      <div role="tablist" aria-label="Mode" className="flex shrink-0 rounded-xl bg-ice p-1">
+    <header className="flex h-[52px] shrink-0 items-center justify-between gap-4 rounded-xl bg-white px-3 ring-1 ring-gray-200/60">
+      <LabSwitcher labs={labs} active={active} onSelect={onSelect} onNew={onNew} />
+      <div role="tablist" aria-label="Mode" className="flex shrink-0 rounded-lg bg-ice p-0.5">
         {[['learner', 'Learner', Eye], ['author', 'Author', Pencil]].map(([k, label, I]) => (
           <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)}
-            className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${mode === k ? 'bg-white text-ink shadow-sm' : 'text-mute hover:text-ink'}`}>
+            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold transition ${mode === k ? 'bg-white text-ink shadow-sm' : 'text-mute hover:text-ink'}`}>
             <I className="h-4 w-4" /> {label}
           </button>
         ))}
@@ -294,22 +283,35 @@ function TopBar({ labs, active, mode, setMode, onSelect, onNew }) {
 /* Sidebar                                                             */
 /* ------------------------------------------------------------------ */
 function StatusIcon({ done, active, n }) {
-  if (done) return <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ok text-white"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>;
-  if (active) return <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-ink"><span className="h-2 w-2 rounded-full bg-ink" /></span>;
-  return <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-xs font-semibold text-mute">{n}</span>;
+  if (done) return <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ok text-white"><Check className="h-3 w-3" strokeWidth={3} /></span>;
+  if (active) return <span className="flex h-5 w-5 shrink-0 items-center justify-center"><span className="h-2 w-2 rounded-full bg-ink" /></span>;
+  return <span className="flex h-5 w-5 shrink-0 items-center justify-center text-xs font-medium text-mute">{n}</span>;
+}
+
+function ProgressRing({ done, total }) {
+  const r = 14;
+  const c = 2 * Math.PI * r;
+  const frac = total ? done / total : 0;
+  return (
+    <svg width="32" height="32" viewBox="0 0 32 32" className="shrink-0" role="img" aria-label={`${Math.round(frac * 100)}% complete`}>
+      <circle cx="16" cy="16" r={r} fill="none" stroke="#E5E7EB" strokeWidth="2.5" />
+      <circle cx="16" cy="16" r={r} fill="none" stroke={frac === 1 ? '#10B981' : '#111827'} strokeWidth="2.5" strokeLinecap="round"
+        strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 16 16)" style={{ transition: 'stroke-dashoffset .4s ease' }} />
+    </svg>
+  );
 }
 
 function FileTree({ files, onOpen }) {
   return (
-    <ul className="ml-6 mb-1 mt-0.5" aria-label="Attached files">
+    <ul className="mb-1 ml-[18px]" aria-label="Attached files">
       {files.map((f, i) => {
         const last = i === files.length - 1;
         return (
-          <li key={f.name + i} className="relative flex h-8 items-center pl-6">
+          <li key={f.name + i} className="relative flex h-7 items-center pl-5">
             {!last && <span aria-hidden className="absolute bottom-0 left-0 top-0 border-l border-branch" />}
-            <span aria-hidden className="absolute left-0 top-0 h-4 w-5 rounded-bl-lg border-b border-l border-branch" />
+            <span aria-hidden className="absolute left-0 top-0 h-3.5 w-4 rounded-bl-lg border-b border-l border-branch" />
             <button type="button" onClick={() => onOpen(f)} title={f.name}
-              className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 font-mono text-xs text-ink transition hover:bg-ice">
+              className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-xs text-ink/80 transition hover:bg-ice hover:text-ink">
               <FileCode2 className="h-3.5 w-3.5 shrink-0 text-mute" />
               <span className="truncate">{f.name}</span>
             </button>
@@ -325,23 +327,26 @@ function Sidebar({ lab, collapsed, setCollapsed, cursor, goTo, openFile, isDone,
   const [closedFiles, setClosedFiles] = useState({});
   const total = lab.steps.length;
   const hasQuiz = lab.quiz && lab.quiz.length > 0;
+  const logo = <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-tile text-white"><FlaskConical className="h-[18px] w-[18px]" /></span>;
+  const shell = 'flex shrink-0 flex-col rounded-xl bg-white ring-1 ring-gray-200/60';
 
   if (collapsed) {
     return (
-      <aside className="flex w-[72px] shrink-0 flex-col items-center gap-3 border-r border-line bg-white py-4">
+      <aside className={`${shell} w-14 items-center gap-2 py-3`}>
+        {logo}
         <button type="button" aria-label="Expand sidebar" onClick={() => setCollapsed(false)}
-          className="rounded-xl p-2 text-mute transition hover:bg-ice hover:text-ink"><PanelLeftOpen className="h-5 w-5" /></button>
-        <div className="flex flex-col items-center gap-2 overflow-y-auto scroll-thin">
+          className="rounded-lg p-1.5 text-mute transition hover:bg-ice hover:text-ink"><PanelLeftOpen className="h-5 w-5" /></button>
+        <div className="mt-1 flex min-h-0 flex-col items-center gap-0.5 overflow-y-auto scroll-thin">
           {lab.steps.map((s, i) => (
             <button key={s.id} type="button" title={s.title} aria-label={`Step ${i + 1}: ${s.title}`} onClick={() => goTo(i)}
-              className={`rounded-xl p-2 ${cursor === i ? 'bg-ice' : 'hover:bg-ice/60'}`}>
+              className={`rounded-lg p-1.5 ${cursor === i ? 'bg-ice' : 'hover:bg-ice/60'}`}>
               <StatusIcon done={isDone(s)} active={cursor === i} n={i + 1} />
             </button>
           ))}
           {hasQuiz && (
             <button type="button" title="End-of-Lab Quick Check" aria-label="End-of-Lab Quick Check" onClick={() => goTo('quiz')}
-              className={`rounded-xl p-2 ${cursor === 'quiz' ? 'bg-ice' : 'hover:bg-ice/60'}`}>
-              <Trophy className="h-5 w-5 text-amberic" />
+              className={`rounded-lg p-1.5 ${cursor === 'quiz' ? 'bg-ice' : 'hover:bg-ice/60'}`}>
+              <Flag className="h-5 w-5 text-amberic" />
             </button>
           )}
         </div>
@@ -350,16 +355,19 @@ function Sidebar({ lab, collapsed, setCollapsed, cursor, goTo, openFile, isDone,
   }
 
   return (
-    <aside className="flex w-[300px] shrink-0 flex-col border-r border-line bg-white">
-      <div className="flex items-center justify-between px-5 pb-2 pt-4">
-        <span className="truncate pr-2 text-xs font-semibold text-mute">{lab.title}</span>
+    <aside className={`${shell} w-64`}>
+      <div className="flex items-center justify-between px-3 pb-2 pt-3">
+        <div className="flex min-w-0 items-center gap-2">
+          {logo}
+          <span className="truncate text-sm font-bold tracking-tight text-ink">KraftLab Studio</span>
+        </div>
         <button type="button" aria-label="Collapse sidebar" onClick={() => setCollapsed(true)}
-          className="rounded-xl p-2 text-mute transition hover:bg-ice hover:text-ink"><PanelLeftClose className="h-5 w-5" /></button>
+          className="rounded-lg p-1.5 text-mute transition hover:bg-ice hover:text-ink"><PanelLeftClose className="h-[18px] w-[18px]" /></button>
       </div>
 
-      <div className="px-3">
+      <div className="px-3 pt-2">
         <button type="button" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}
-          className="flex w-full items-center justify-between rounded-xl px-2 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-mute transition hover:bg-ice/60">
+          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-mute transition hover:bg-ice/60">
           Lab Steps
           <ChevronDown className={`h-4 w-4 transition ${listOpen ? '' : '-rotate-90'}`} />
         </button>
@@ -374,16 +382,16 @@ function Sidebar({ lab, collapsed, setCollapsed, cursor, goTo, openFile, isDone,
               const filesOpen = !closedFiles[s.id];
               return (
                 <li key={s.id}>
-                  <div className={`flex items-center rounded-xl transition ${active ? 'bg-ice' : 'hover:bg-ice/60'}`}>
+                  <div className={`flex items-center rounded-lg transition ${active ? 'bg-ice' : 'hover:bg-ice/50'}`}>
                     <button type="button" onClick={() => goTo(i)} aria-current={active ? 'step' : undefined}
-                      className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left">
+                      className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left">
                       <StatusIcon done={isDone(s)} active={active} n={i + 1} />
-                      <span className={`truncate text-sm ${active ? 'font-semibold text-ink' : 'font-medium text-ink/90'}`}>{s.title}</span>
+                      <span className={`truncate text-sm ${active ? 'font-semibold text-ink' : 'text-ink/80'}`}>{s.title}</span>
                     </button>
                     {hasFiles && (
                       <button type="button" aria-label={filesOpen ? 'Hide files' : 'Show files'} aria-expanded={filesOpen}
                         onClick={() => setClosedFiles({ ...closedFiles, [s.id]: filesOpen })}
-                        className="mr-1.5 rounded-lg p-1.5 text-mute transition hover:bg-white hover:text-ink">
+                        className="mr-1 rounded-md p-1 text-mute transition hover:bg-white hover:text-ink">
                         <ChevronRight className={`h-4 w-4 transition ${filesOpen ? 'rotate-90' : ''}`} />
                       </button>
                     )}
@@ -395,10 +403,10 @@ function Sidebar({ lab, collapsed, setCollapsed, cursor, goTo, openFile, isDone,
             {hasQuiz && (
               <li>
                 <button type="button" onClick={() => goTo('quiz')} aria-current={cursor === 'quiz' ? 'step' : undefined}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${cursor === 'quiz' ? 'bg-ice' : 'hover:bg-ice/60'}`}>
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amberbg"><Flag className="h-3.5 w-3.5 text-amberic" /></span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">End-of-Lab Quick Check</span>
-                  {quizAnswered > 0 && <span className={`${pill} bg-amberbg !py-0.5 text-amberfg`}>{quizScore}/{lab.quiz.length}</span>}
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition ${cursor === 'quiz' ? 'bg-ice' : 'hover:bg-ice/50'}`}>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center"><Flag className="h-3.5 w-3.5 text-amberic" /></span>
+                  <span className={`min-w-0 flex-1 truncate text-sm ${cursor === 'quiz' ? 'font-semibold text-ink' : 'text-ink/80'}`}>End-of-Lab Quick Check</span>
+                  {quizAnswered > 0 && <span className={`${pill} bg-amberbg !px-2 !py-0.5 text-amberfg`}>{quizScore}/{lab.quiz.length}</span>}
                 </button>
               </li>
             )}
@@ -406,16 +414,17 @@ function Sidebar({ lab, collapsed, setCollapsed, cursor, goTo, openFile, isDone,
         )}
       </nav>
 
-      <div className="border-t border-line p-4">
-        <div className="mb-3 flex items-center justify-between text-sm">
-          <span className="font-semibold text-ink">{doneCount} of {total} steps done</span>
-          <span className="text-xs text-mute">{total ? Math.round((doneCount / total) * 100) : 0}%</span>
+      <div className="space-y-2.5 border-t border-gray-100 p-3">
+        <div className="flex items-center gap-3">
+          <ProgressRing done={doneCount} total={total} />
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="whitespace-nowrap text-sm font-semibold text-ink">{doneCount} / {total} steps</p>
+            <p className="text-xs text-mute">{total ? Math.round((doneCount / total) * 100) : 0}% complete</p>
+          </div>
         </div>
-        <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-ice">
-          <div className="h-full rounded-full bg-ok transition-all" style={{ width: `${total ? (doneCount / total) * 100 : 0}%` }} />
-        </div>
-        <button type="button" disabled={!hasQuiz} onClick={() => goTo('quiz')} className={`${btnIce} w-full`}>
-          <Trophy className="h-4 w-4 text-amberic" /> {hasQuiz ? 'Jump to Quick Check' : 'No quick check in this lab'}
+        <button type="button" disabled={!hasQuiz} onClick={() => goTo('quiz')} aria-label="Jump to Quick Check"
+          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-ice px-3 py-2 text-xs font-semibold text-ink transition hover:bg-ice2 disabled:opacity-50">
+          <Trophy className="h-3.5 w-3.5 text-amberic" /> {hasQuiz ? 'Jump to Quick Check' : 'No quick check'}
         </button>
       </div>
     </aside>
@@ -425,29 +434,17 @@ function Sidebar({ lab, collapsed, setCollapsed, cursor, goTo, openFile, isDone,
 /* ------------------------------------------------------------------ */
 /* Learner workspace                                                   */
 /* ------------------------------------------------------------------ */
-function MissionCard({ lab, doneCount }) {
-  const total = lab.steps.length;
-  const pct = total ? Math.round((doneCount / total) * 100) : 0;
+function MissionHeader({ lab }) {
   return (
-    <section className="rounded-2xl border border-line bg-white p-6">
-      <div className="flex items-start gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-tile text-white"><LabIcon name={lab.icon} className="h-6 w-6" /></div>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-bold tracking-tight text-ink">{lab.title}</h1>
-          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-mute">{lab.hook}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className={`${pill} bg-ice text-ink`}><Gauge className="h-3.5 w-3.5" /> {lab.difficulty}</span>
-            <span className={`${pill} bg-ice text-ink`}><Clock className="h-3.5 w-3.5" /> {lab.time}</span>
-            <span className={`${pill} bg-ice text-ink`}><Layers className="h-3.5 w-3.5" /> {total} steps</span>
-          </div>
-        </div>
-      </div>
-      <div className="mt-5">
-        <div className="mb-1.5 flex items-center justify-between text-xs font-semibold">
-          <span className="text-mute">Progress</span><span className={pct === 100 ? 'text-ok' : 'text-ink'}>{pct}%</span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-ice" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-full rounded-full bg-ok transition-all duration-500" style={{ width: `${pct}%` }} />
+    <section className="flex items-start gap-4 border-b border-gray-100 pb-5">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-tile text-white"><LabIcon name={lab.icon} className="h-5 w-5" /></div>
+      <div className="min-w-0 flex-1">
+        <h1 className="text-xl font-semibold tracking-tight text-ink">{lab.title}</h1>
+        <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-mute">{lab.hook}</p>
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <span className={`${pill} bg-ice text-ink`}><Gauge className="h-3.5 w-3.5" /> {lab.difficulty}</span>
+          <span className={`${pill} bg-ice text-ink`}><Clock className="h-3.5 w-3.5" /> {lab.time}</span>
+          <span className={`${pill} bg-ice text-ink`}><Layers className="h-3.5 w-3.5" /> {lab.steps.length} steps</span>
         </div>
       </div>
     </section>
@@ -463,13 +460,13 @@ function StepCard({ lab, step, index, progress, toggleCheck, toggleManual, isDon
   const checked = step.checks.filter((_, i) => progress.checks[`${step.id}:${i}`]).length;
 
   return (
-    <section className="rounded-2xl border border-line bg-white p-6 sm:p-8">
+    <section className="pt-5">
       <div className="mb-1 flex items-center justify-between">
         <span className="text-xs font-bold uppercase tracking-[0.14em] text-mute">Step {index + 1} of {lab.steps.length}</span>
         {done && <span className={`${pill} bg-emerald-50 text-emerald-700`}><Check className="h-3.5 w-3.5" strokeWidth={3} /> Complete</span>}
       </div>
-      <h2 className="text-2xl font-bold tracking-tight text-ink">{step.title}</h2>
-      {step.instructions && <p className="mt-3 text-[15px] leading-relaxed text-gray-700">{step.instructions}</p>}
+      <h2 className="text-xl font-semibold tracking-tight text-ink">{step.title}</h2>
+      {step.instructions && <p className="mt-2 text-sm leading-relaxed text-gray-700">{step.instructions}</p>}
 
       {step.code && <div className="mt-5"><CodeBlock code={step.code} toast={toast} /></div>}
 
@@ -481,7 +478,7 @@ function StepCard({ lab, step, index, progress, toggleCheck, toggleManual, isDon
       )}
 
       {step.hint && (
-        <div className="mt-6 rounded-xl border border-line bg-canvas p-4">
+        <div className="mt-5 rounded-xl bg-canvas p-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amberbg"><Lightbulb className="h-4 w-4 text-amberic" /></span>
@@ -501,8 +498,8 @@ function StepCard({ lab, step, index, progress, toggleCheck, toggleManual, isDon
         </div>
       )}
 
-      <div className="mt-6 rounded-xl border border-line p-4">
-        <div className="mb-3 flex items-center justify-between">
+      <div className="mt-5 border-t border-gray-100 pt-4">
+        <div className="mb-2 flex items-center justify-between">
           <p className="flex items-center gap-2 text-sm font-semibold text-ink"><ListChecks className="h-4 w-4 text-mute" /> Check Before Moving On</p>
           {hasChecks && <span className="text-xs font-semibold text-mute">{checked}/{step.checks.length}</span>}
         </div>
@@ -530,7 +527,7 @@ function StepCard({ lab, step, index, progress, toggleCheck, toggleManual, isDon
         )}
       </div>
 
-      <div className="mt-6 flex items-center justify-between gap-3">
+      <div className="mt-6 flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
         <button type="button" disabled={index === 0} onClick={() => goTo(index - 1)} className={btnIce}>
           <ArrowLeft className="h-4 w-4" /> Previous
         </button>
@@ -541,7 +538,7 @@ function StepCard({ lab, step, index, progress, toggleCheck, toggleManual, isDon
           </button>
         ) : (
           <button type="button" onClick={() => goTo(index + 1)}
-            className={`${done ? 'bg-tile text-white shadow-md ring-4 ring-ok/20 hover:bg-black' : 'bg-ice text-ink hover:bg-ice2'} inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all`}>
+            className={`${done ? 'bg-tile text-white shadow-md ring-4 ring-ok/20 hover:bg-black' : 'bg-ice text-ink hover:bg-ice2'} inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all`}>
             Next Step <ArrowRight className="h-4 w-4" />
           </button>
         )}
@@ -555,11 +552,11 @@ function QuizCard({ lab, answers, answer, reset, score }) {
   const answered = Object.keys(answers).length;
   const complete = answered === qs.length;
   return (
-    <section className="rounded-2xl border border-line bg-white p-6 sm:p-8">
+    <section className="pt-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="text-xs font-bold uppercase tracking-[0.14em] text-mute">End-of-Lab Quick Check</span>
-          <h2 className="text-2xl font-bold tracking-tight text-ink">Apply what you learned</h2>
+          <h2 className="text-xl font-semibold tracking-tight text-ink">Apply what you learned</h2>
         </div>
         <div className="flex items-center gap-2">
           <span className={`${pill} bg-amberbg !px-3 !py-1.5 text-sm text-amberfg`} aria-live="polite">
@@ -569,25 +566,25 @@ function QuizCard({ lab, answers, answer, reset, score }) {
         </div>
       </div>
 
-      <div className="mt-6 space-y-5">
+      <div className="mt-4 divide-y divide-gray-100">
         {qs.map((q, qi) => {
           const chosen = answers[qi];
           const has = chosen !== undefined;
           return (
-            <div key={qi} className="rounded-xl border border-line p-5">
-              <p className="mb-3 text-[15px] font-semibold leading-relaxed text-ink"><span className="mr-2 text-mute">{qi + 1}.</span>{q.q}</p>
+            <div key={qi} className="py-5 first:pt-2">
+              <p className="mb-3 text-sm font-semibold leading-relaxed text-ink"><span className="mr-2 text-mute">{qi + 1}.</span>{q.q}</p>
               <div className="space-y-2">
                 {q.options.map((o, oi) => {
                   const isRight = oi === q.answer;
                   const isChosen = chosen === oi;
-                  let cls = 'border-line bg-white hover:bg-ice';
+                  let cls = 'border-transparent bg-canvas hover:bg-ice';
                   if (has && isRight) cls = 'border-ok bg-emerald-50';
                   else if (has && isChosen) cls = 'border-rose-400 bg-rose-50';
-                  else if (has) cls = 'border-line bg-white opacity-60';
+                  else if (has) cls = 'border-transparent bg-canvas opacity-60';
                   return (
                     <button key={oi} type="button" disabled={has} onClick={() => answer(qi, oi)}
-                      className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${cls}`}>
-                      <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-ice text-xs font-bold text-ink">{String.fromCharCode(65 + oi)}</span>
+                      className={`flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left text-sm transition ${cls}`}>
+                      <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white text-xs font-bold text-ink">{String.fromCharCode(65 + oi)}</span>
                       <span className="flex-1 leading-relaxed text-ink">{o}</span>
                       {has && isRight && <CircleCheck className="h-5 w-5 shrink-0 text-ok" />}
                       {has && isChosen && !isRight && <CircleX className="h-5 w-5 shrink-0 text-rose-500" />}
@@ -606,7 +603,7 @@ function QuizCard({ lab, answers, answer, reset, score }) {
       </div>
 
       {complete && (
-        <div className="pop mt-6 flex items-center gap-3 rounded-xl bg-ice px-5 py-4">
+        <div className="pop mt-2 flex items-center gap-3 rounded-xl bg-ice px-5 py-3.5">
           <Trophy className="h-6 w-6 text-amberic" />
           <p className="text-sm font-semibold text-ink">
             {score === qs.length ? 'Perfect score - lab complete.' : `You scored ${score} of ${qs.length}. Review the explanations, then reset to try again.`}
@@ -653,7 +650,7 @@ function AttachFile({ step, onAdd, toast }) {
     );
   }
   return (
-    <div className="pop rounded-xl border border-line bg-canvas p-4">
+    <div className="pop rounded-xl bg-canvas p-4">
       <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
         <div>
           <label className={labelCls} htmlFor={`fn-${step.id}`}>File name</label>
@@ -679,10 +676,10 @@ function AttachFile({ step, onAdd, toast }) {
 function StepEditor({ step, index, count, update, remove, toast }) {
   const setCheck = (i, v) => update({ checks: step.checks.map((c, j) => (j === i ? v : c)) });
   return (
-    <section className="rounded-2xl border border-line bg-white p-6" aria-label={`Step ${index + 1} editor`}>
+    <section className="border-b border-gray-100 py-6" aria-label={`Step ${index + 1} editor`}>
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-tile text-sm font-bold text-white">{index + 1}</span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-tile text-sm font-bold text-white">{index + 1}</span>
           <h3 className="text-base font-bold text-ink">Step {index + 1}</h3>
         </div>
         <button type="button" disabled={count <= 1} onClick={remove} aria-label={`Delete step ${index + 1}`}
@@ -730,7 +727,7 @@ function StepEditor({ step, index, count, update, remove, toast }) {
           {step.files.length > 0 && (
             <ul className="mb-3 space-y-2">
               {step.files.map((f, i) => (
-                <li key={f.name + i} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
+                <li key={f.name + i} className="flex items-center gap-3 rounded-lg bg-canvas px-3 py-2">
                   <FileCode2 className="h-4 w-4 text-mute" />
                   <span className="flex-1 truncate font-mono text-sm text-ink">{f.name}</span>
                   <span className="text-xs text-mute">{byteSize(f.content)}</span>
@@ -754,10 +751,10 @@ function AuthorView({ draft, setDraft, startFrom, onSave, onExport, toast }) {
   const delStep = (id) => set({ steps: draft.steps.filter((s) => s.id !== id) });
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 px-6 py-8 pb-32">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto max-w-4xl px-8 pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">{draft.isNew ? 'Create a new lab' : 'Edit lab'}</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-ink">{draft.isNew ? 'Create a new lab' : 'Edit lab'}</h1>
           <p className="text-sm text-mute">Fill in the blanks - no code required. Learners see changes as soon as you save.</p>
         </div>
         <div className="flex gap-2">
@@ -766,8 +763,8 @@ function AuthorView({ draft, setDraft, startFrom, onSave, onExport, toast }) {
         </div>
       </div>
 
-      <section className="rounded-2xl border border-line bg-white p-6">
-        <h2 className="mb-4 text-base font-bold text-ink">Lab metadata</h2>
+      <section className="border-b border-gray-100 py-6">
+        <h2 className="mb-4 text-sm font-semibold text-ink">Lab metadata</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className={labelCls} htmlFor="m-title">Title</label>
@@ -800,8 +797,8 @@ function AuthorView({ draft, setDraft, startFrom, onSave, onExport, toast }) {
         </div>
       </section>
 
-      <div className="flex items-center justify-between pt-2">
-        <h2 className="flex items-center gap-2 text-base font-bold text-ink"><Layers className="h-4 w-4 text-mute" /> Steps <span className="text-mute">({draft.steps.length})</span></h2>
+      <div className="flex items-center justify-between pt-6">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><Layers className="h-4 w-4 text-mute" /> Steps <span className="text-mute">({draft.steps.length})</span></h2>
         <button type="button" onClick={addStep} className={btnIce}><Plus className="h-4 w-4" /> Add Step</button>
       </div>
 
@@ -811,18 +808,18 @@ function AuthorView({ draft, setDraft, startFrom, onSave, onExport, toast }) {
       ))}
 
       <button type="button" onClick={addStep}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-300 bg-white py-5 text-sm font-semibold text-mute transition hover:border-gray-400 hover:bg-ice hover:text-ink">
+        className="my-5 flex w-full items-center justify-center gap-2 rounded-xl bg-canvas py-4 text-sm font-semibold text-mute transition hover:bg-ice hover:text-ink">
         <Plus className="h-4 w-4" /> Add Step
       </button>
 
       {draft.quiz && draft.quiz.length > 0 && (
-        <p className="flex items-center gap-2 rounded-xl bg-ice px-4 py-3 text-sm text-ink">
+        <p className="mb-5 flex items-center gap-2 rounded-xl bg-ice px-4 py-3 text-sm text-ink">
           <Trophy className="h-4 w-4 text-amberic" /> This lab keeps its {draft.quiz.length}-question Quick Check.
         </p>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-end gap-2 px-6 py-3">
+      <div className="sticky bottom-0 z-30 -mx-8 border-t border-gray-100 bg-white/95 backdrop-blur">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-8 py-3">
           <button type="button" onClick={onExport} className={btnIce}><FileDown className="h-4 w-4" /> Export Standalone HTML</button>
           <button type="button" onClick={onSave} className={btnDark}><Save className="h-4 w-4" /> Save &amp; Preview Lab</button>
         </div>
@@ -927,17 +924,18 @@ export default function App() {
     toast('Exported standalone HTML');
   };
 
-  return (
-    <div className="flex h-full flex-col bg-canvas text-ink">
-      <TopBar labs={labs} active={lab} mode={mode} setMode={enterMode} onSelect={selectLab} onNew={newLab} />
+  const goToAny = (c) => { if (mode !== 'learner') setMode('learner'); setCursor(c); };
 
-      {mode === 'learner' ? (
-        <div className="flex min-h-0 flex-1">
-          <Sidebar lab={lab} collapsed={collapsed} setCollapsed={setCollapsed} cursor={safeCursor} goTo={goTo}
-            openFile={setModalFile} isDone={isDone} doneCount={doneCount} quizScore={quizScore} quizAnswered={quizAnswered} />
-          <main ref={mainRef} className="relative min-w-0 flex-1 overflow-y-auto scroll-thin">
-            <div className="mx-auto max-w-3xl space-y-5 px-6 py-8">
-              <MissionCard lab={lab} doneCount={doneCount} />
+  return (
+    <div className="flex h-full gap-2.5 bg-canvas p-2.5 text-ink">
+      <Sidebar lab={lab} collapsed={collapsed} setCollapsed={setCollapsed} cursor={mode === 'learner' ? safeCursor : null} goTo={goToAny}
+        openFile={setModalFile} isDone={isDone} doneCount={doneCount} quizScore={quizScore} quizAnswered={quizAnswered} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <TopBar labs={labs} active={lab} mode={mode} setMode={enterMode} onSelect={selectLab} onNew={newLab} />
+        <main ref={mainRef} className="relative min-h-0 flex-1 overflow-y-auto rounded-xl bg-white ring-1 ring-gray-200/60 scroll-thin">
+          {mode === 'learner' ? (
+            <div className="mx-auto max-w-5xl px-8 py-6">
+              <MissionHeader lab={lab} />
               {safeCursor === 'quiz' ? (
                 <QuizCard lab={lab} answers={quizAnswers} score={quizScore}
                   answer={(qi, oi) => patchProgress((p) => ({ ...p, quiz: { ...p.quiz, [qi]: oi } }))}
@@ -948,13 +946,11 @@ export default function App() {
                   isDone={isDone} goTo={goTo} openFile={setModalFile} toast={toast} />
               )}
             </div>
-          </main>
-        </div>
-      ) : (
-        <main ref={mainRef} className="relative min-h-0 flex-1 overflow-y-auto scroll-thin">
-          {draft && <AuthorView draft={draft} setDraft={setDraft} startFrom={startFrom} onSave={saveDraft} onExport={exportDraft} toast={toast} />}
+          ) : (
+            draft && <AuthorView draft={draft} setDraft={setDraft} startFrom={startFrom} onSave={saveDraft} onExport={exportDraft} toast={toast} />
+          )}
         </main>
-      )}
+      </div>
 
       {modalFile && <FileModal file={modalFile} lab={lab} onClose={() => setModalFile(null)} toast={toast} />}
       <Toast msg={toastMsg} />
