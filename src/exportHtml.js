@@ -22,11 +22,19 @@ var head=h('header','head'); head.appendChild(h('h1',null,LAB.title)); head.appe
 var meta=h('div','meta'); meta.appendChild(h('span','pill',LAB.difficulty||'')); meta.appendChild(h('span','pill',LAB.time||'')); head.appendChild(meta);
 var bar=h('div','bar'); var fill=h('i'); bar.appendChild(fill); head.appendChild(bar);
 var prog=h('p','small'); head.appendChild(prog); app.appendChild(head);
+if(LAB.vars && LAB.vars.length){
+  var kp=h('section','card'); kp.appendChild(h('h2',null,'Key Passport'));
+  var tb=document.createElement('table'); tb.className='tbl';
+  var hr=document.createElement('tr'); ['Variable','Born in','Where to find','Used in','If wrong'].forEach(function(t){ hr.appendChild(h('th',null,t)); }); tb.appendChild(hr);
+  LAB.vars.forEach(function(v){ var r=document.createElement('tr'); [ '$'+v.name, v.bornIn, v.whereToFind, v.usedIn, v.ifWrong ].forEach(function(t){ r.appendChild(h('td',null,t||'')); }); tb.appendChild(r); });
+  kp.appendChild(tb); app.appendChild(kp);
+}
 var total=0, done=0;
 LAB.steps.forEach(function(s,i){
   var card=h('section','card'); card.appendChild(h('h2',null,(i+1)+'. '+s.title));
   if(s.instructions) card.appendChild(h('p',null,s.instructions));
   if(s.code){ var w=h('div','code'); var b=h('button','btn','Copy'); b.onclick=function(){copy(s.code,b)}; w.appendChild(b); w.appendChild(h('pre',null,s.code)); card.appendChild(w); }
+  if(s.expectedOutput){ card.appendChild(h('p','small','Expected output')); card.appendChild(h('pre','codeblock',s.expectedOutput)); }
   (s.files||[]).forEach(function(f){
     var d=h('details','file'); d.appendChild(h('summary',null,f.name));
     var row=h('div','row'); var b1=h('button','btn dark','Download'); b1.onclick=function(){dl(f.name,f.content)};
@@ -71,7 +79,7 @@ h1{margin:0 0 6px;font-size:24px;letter-spacing:-.01em}h2{margin:0 0 8px;font-si
 details{margin:10px 0}summary{cursor:pointer;font-weight:600}.file summary{font-family:'JetBrains Mono',monospace;font-size:13px;background:#EEF1F8;border-radius:10px;padding:8px 12px;list-style:none}
 .row{display:flex;gap:8px;margin:8px 0}.hint{background:#FEF6E4;border-radius:12px;padding:10px 14px;color:#9A6700}.hint p{color:#9A6700;margin:8px 0 0}
 .check{display:flex;gap:10px;align-items:center;padding:8px 0}.check input{width:18px;height:18px;accent-color:#10B981}
-.q{margin-top:14px}.qt{font-weight:600;color:#111827}.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;border:1px solid #E5E7EB;border-radius:12px;background:#fff;font:inherit;cursor:pointer}.opt:hover{background:#EEF1F8}.opt.good{border-color:#10B981;background:#ECFDF5}.opt.bad{border-color:#E11D48;background:#FFF1F2}
+.tbl{border-collapse:collapse;width:100%;font-size:13px}.tbl th,.tbl td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid #E5E7EB}.tbl th{color:#6B7280;font-size:11px;text-transform:uppercase}.q{margin-top:14px}.qt{font-weight:600;color:#111827}.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;border:1px solid #E5E7EB;border-radius:12px;background:#fff;font:inherit;cursor:pointer}.opt:hover{background:#EEF1F8}.opt.good{border-color:#10B981;background:#ECFDF5}.opt.bad{border-color:#E11D48;background:#FFF1F2}
 `;
 
   return `<!DOCTYPE html>
@@ -84,8 +92,8 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600}.file summary{font-
 </head>
 <body>
 <div id="app"></div>
-<script type="application/json" id="lab-data">${json}</script>
-<script>${script}</script>
+<script type="application/json" id="lab-data">${json}<\/script>
+<script>${script}<\/script>
 </body>
 </html>
 `;

@@ -4,12 +4,13 @@ import {
   PanelLeftClose, PanelLeftOpen, Copy, Download, Terminal, Lightbulb, X, Plus, Trash2, Upload,
   Eye, Pencil, Sparkles, Clock, ListChecks, FlaskConical, RotateCcw, ArrowRight, ArrowLeft,
   Link2, CircleCheck, CircleX, FileText, Save, FileDown, Layers, Trophy, Server, ShieldCheck,
-  Gauge, Paperclip, Flag,
+  Gauge, Paperclip, Flag, KeyRound, CircleCheck as CheckBadge,
 } from 'lucide-react';
 import { SAMPLE_LABS } from './data.js';
 import { buildStandaloneHtml } from './exportHtml.js';
 import {
   uid, clone, copyText, downloadBlob, fileKind, highlightLine, byteSize, curlCommand, cleanLab,
+  substituteSegments, isKeyLine,
 } from './utils.js';
 
 /* ------------------------------------------------------------------ */
@@ -27,11 +28,11 @@ const DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
 const STORE_KEY = 'kraftlab-studio-v1';
 
 const blankStep = () => ({
-  id: uid(), title: '', instructions: '', code: '', hint: '', checks: [''], files: [],
+  id: uid(), title: '', instructions: '', code: '', expectedOutput: '', hint: '', checks: [''], files: [],
 });
 const blankLab = () => ({
   id: uid(), isNew: true, icon: 'flask', title: '', hook: '', difficulty: 'Beginner', time: '20 min',
-  filesBase: 'https://labs.example.com/my-lab', steps: [blankStep()], quiz: [],
+  filesBase: 'https://labs.example.com/my-lab', vars: [], steps: [blankStep()], quiz: [],
 });
 
 function loadStore() {
@@ -39,7 +40,15 @@ function loadStore() {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      if (d && Array.isArray(d.labs) && d.labs.length) return d;
+      if (d && Array.isArray(d.labs) && d.labs.length) {
+        // migrate labs saved by an older build (no Key Passport / expected output fields)
+        d.labs = d.labs.map((l) => {
+          if (l.vars !== undefined) return l;
+          const fresh = SAMPLE_LABS.find((x) => x.id === l.id);
+          return fresh ? clone(fresh) : { ...l, vars: [] };
+        });
+        return d;
+      }
     }
   } catch (e) { /* storage unavailable */ }
   return null;
@@ -51,8 +60,8 @@ const btnIce =
 const btnDark =
   'inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primaryh focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50';
 const inputCls =
-  'w-full rounded-full border border-transparent bg-ice px-4 py-2.5 text-sm text-ink placeholder:text-gray-400 transition focus:border-primary/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky2'
-const areaCls = inputCls + ' !rounded-2xl';
+  'w-full rounded-xl border border-transparent bg-ice px-4 py-2.5 text-sm text-ink placeholder:text-gray-400 transition focus:border-primary/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky2'
+const areaCls = inputCls;
 const labelCls = 'mb-1.5 block text-xs font-semibold uppercase tracking-wide text-mute';
 
 /* ------------------------------------------------------------------ */
@@ -116,18 +125,45 @@ function CopyButton({ text, onCopied, label = 'Copy', dark = true }) {
   );
 }
 
-function CodeBlock({ code, toast }) {
+function CodeBlock({ code, values, toast }) {
+  const segs = substituteSegments(code, values);
+  const text = segs.map((g) => g.t).join('');
+  const applied = segs.filter((g) => g.sub).length;
   return (
-    <div className="overflow-hidden rounded-xl bg-code">
+    <div className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-code">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
         <span className="flex items-center gap-2 font-mono text-xs text-[#8B949E]">
           <Terminal className="h-3.5 w-3.5" /> terminal
+          {applied > 0 && <span className="rounded-full bg-primary/25 px-2 py-0.5 font-sans text-[10px] font-semibold text-[#93C5FD]">{applied} value{applied > 1 ? 's' : ''} applied</span>}
         </span>
-        <CopyButton text={code} onCopied={toast} />
+        <CopyButton text={text} onCopied={toast} />
       </div>
-      <div className="p-4">
+      <div className="flex-1 p-4">
         <pre className="scroll-thin overflow-auto font-mono text-[13px] leading-6 text-[#E6EDF3]">
-          <code>{code}</code>
+          <code>{segs.map((g, i) => (g.sub ? <span key={i} className="rounded bg-primary/25 px-0.5 text-[#93C5FD]">{g.t}</span> : <span key={i}>{g.t}</span>))}</code>
+        </pre>
+      </div>
+    </div>
+  );
+}
+
+function ExpectedOutput({ text }) {
+  const lines = text.replace(/\n$/, '').split('\n');
+  return (
+    <div className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-code">
+      <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
+        <span className="flex items-center gap-2 font-mono text-xs text-[#8B949E]"><FileText className="h-3.5 w-3.5" /> Expected Output</span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-ok/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
+          <CheckBadge className="h-3 w-3" /> Verify output
+        </span>
+      </div>
+      <div className="flex-1 py-3">
+        <pre className="scroll-thin overflow-auto font-mono text-[13px] leading-6 text-[#9DA7B3]">
+          <code>
+            {lines.map((ln, i) => (
+              <div key={i} className={`whitespace-pre px-4 ${isKeyLine(ln) ? 'border-l-2 border-ok bg-ok/10 text-emerald-300' : 'border-l-2 border-transparent'}`}>{ln === '' ? ' ' : ln}</div>
+            ))}
+          </code>
         </pre>
       </div>
     </div>
@@ -208,6 +244,63 @@ function FileModal({ file, lab, onClose, toast }) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Key Passport                                                        */
+/* ------------------------------------------------------------------ */
+function KeyPassport({ lab, values, setValue, clearAll, onClose }) {
+  const vars = lab.vars || [];
+  const filled = vars.filter((v) => (values[v.name] || '').trim()).length;
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const th = 'px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wide text-mute';
+  const td = 'px-3 py-3 align-top text-[13px] leading-relaxed text-gray-700';
+  return (
+    <div className="fade fixed inset-0 z-50 flex justify-end bg-[#111827]/40 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <aside role="dialog" aria-modal="true" aria-label="Key Passport"
+        className="slide flex h-full w-[860px] max-w-full flex-col rounded-l-[18px] bg-white shadow-2xl">
+        <div className="flex items-center gap-3 border-b border-gray-100 px-6 py-4">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-tile text-white"><KeyRound className="h-5 w-5" /></span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-semibold text-ink">Key Passport</h2>
+            <p className="text-xs text-mute">Paste your own values. They are substituted live into the step commands. {vars.length > 0 && `${filled} of ${vars.length} set.`}</p>
+          </div>
+          {filled > 0 && <button type="button" onClick={clearAll} className={btnIce}><RotateCcw className="h-4 w-4" /> Clear values</button>}
+          <button type="button" aria-label="Close Key Passport" onClick={onClose} className="rounded-full p-2 text-mute transition hover:bg-ice hover:text-ink"><X className="h-5 w-5" /></button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto p-6 scroll-thin">
+          {vars.length === 0 ? (
+            <div className="rounded-xl bg-ice px-5 py-8 text-center text-sm text-mute">This lab has no key variables. Trainers can add them in Author mode.</div>
+          ) : (
+            <table className="w-full min-w-[760px] border-collapse">
+              <thead><tr className="border-b border-line">
+                {['Variable', 'Born in', 'Where to find', 'Used in', 'If wrong', 'Your value'].map((h) => <th key={h} className={th}>{h}</th>)}
+              </tr></thead>
+              <tbody className="divide-y divide-gray-100">
+                {vars.map((v) => (
+                  <tr key={v.name}>
+                    <td className={td}><code className="rounded-md bg-sky px-1.5 py-0.5 font-mono text-xs font-semibold text-primaryh">${v.name}</code></td>
+                    <td className={td}>{v.bornIn}</td>
+                    <td className={td}>{v.whereToFind}</td>
+                    <td className={td}>{v.usedIn}</td>
+                    <td className={td}>{v.ifWrong}</td>
+                    <td className={`${td} w-52`}>
+                      <input aria-label={`Value for ${v.name}`} className={`${inputCls} font-mono !py-2 text-xs`} placeholder={`value for $${v.name}`}
+                        value={values[v.name] || ''} onChange={(e) => setValue(v.name, e.target.value)} spellCheck={false} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Top bar + lab switcher                                              */
 /* ------------------------------------------------------------------ */
 function LabSwitcher({ labs, active, onSelect, onNew }) {
@@ -264,10 +357,17 @@ function LabSwitcher({ labs, active, onSelect, onNew }) {
   );
 }
 
-function TopBar({ labs, active, mode, setMode, onSelect, onNew }) {
+function TopBar({ labs, active, mode, setMode, onSelect, onNew, onPassport, filled }) {
   return (
     <header className="flex h-[52px] shrink-0 items-center justify-between gap-4 rounded-[18px] bg-white px-3 ring-1 ring-[#E5E7EB]">
-      <LabSwitcher labs={labs} active={active} onSelect={onSelect} onNew={onNew} />
+      <div className="flex min-w-0 items-center gap-2">
+        <LabSwitcher labs={labs} active={active} onSelect={onSelect} onNew={onNew} />
+        <button type="button" onClick={onPassport} aria-label="Open Key Passport"
+          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-sky py-1.5 pl-3 pr-2 text-sm font-semibold text-primaryh transition hover:bg-sky2">
+          <KeyRound className="h-4 w-4" /> <span className="hidden sm:inline">Key Passport</span>
+          <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold leading-none text-white" title={`${filled} of ${(active.vars || []).length} values set`}>{(active.vars || []).length}</span>
+        </button>
+      </div>
       <div role="tablist" aria-label="Mode" className="flex shrink-0 rounded-full bg-ice p-0.5">
         {[['learner', 'Learner', Eye], ['author', 'Author', Pencil]].map(([k, label, I]) => (
           <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)}
@@ -449,7 +549,7 @@ function MissionHeader({ lab }) {
   );
 }
 
-function StepCard({ lab, step, index, progress, toggleCheck, toggleManual, isDone, goTo, openFile, toast }) {
+function StepCard({ lab, step, index, progress, values, toggleCheck, toggleManual, isDone, goTo, openFile, toast }) {
   const [hintOpen, setHintOpen] = useState(false);
   const done = isDone(step);
   const last = index === lab.steps.length - 1;
@@ -466,7 +566,12 @@ function StepCard({ lab, step, index, progress, toggleCheck, toggleManual, isDon
       <h2 className="text-xl font-semibold tracking-tight text-ink">{step.title}</h2>
       {step.instructions && <p className="mt-2 text-sm leading-relaxed text-gray-700">{step.instructions}</p>}
 
-      {step.code && <div className="mt-5"><CodeBlock code={step.code} toast={toast} /></div>}
+      {(step.code || step.expectedOutput) && (
+        <div className={`mt-5 grid gap-3 ${step.code && step.expectedOutput ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
+          {step.code && <CodeBlock code={step.code} values={values} toast={toast} />}
+          {step.expectedOutput && <ExpectedOutput text={step.expectedOutput} />}
+        </div>
+      )}
 
       {step.files && step.files.length > 0 && (
         <div className="mt-5">
@@ -700,6 +805,10 @@ function StepEditor({ step, index, count, update, remove, toast }) {
           <textarea rows={4} className={`${areaCls} font-mono text-[13px]`} placeholder="gcloud services enable run.googleapis.com" value={step.code} onChange={(e) => update({ code: e.target.value })} />
         </div>
         <div>
+          <label className={labelCls}>Expected output (optional)</label>
+          <textarea rows={3} className={`${areaCls} font-mono text-[13px]`} placeholder="What the learner should see, e.g. STATUS: SUCCESS. Lines with SUCCESS, %, Index Scan etc. are highlighted." value={step.expectedOutput || ''} onChange={(e) => update({ expectedOutput: e.target.value })} />
+        </div>
+        <div>
           <label className={labelCls}>Hint (Pause &amp; Think)</label>
           <textarea rows={2} className={areaCls} placeholder="A question that makes the learner think before moving on." value={step.hint} onChange={(e) => update({ hint: e.target.value })} />
         </div>
@@ -795,6 +904,32 @@ function AuthorView({ draft, setDraft, startFrom, onSave, onExport, toast }) {
         </div>
       </section>
 
+      <section className="border-b border-gray-100 py-6" aria-label="Key Passport Variables">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><KeyRound className="h-4 w-4 text-mute" /> Key Passport Variables <span className="text-mute">({(draft.vars || []).length})</span></h2>
+          <button type="button" onClick={() => set({ vars: [...(draft.vars || []), { name: '', bornIn: '', whereToFind: '', usedIn: '', ifWrong: '' }] })} className={btnIce}><Plus className="h-4 w-4" /> Add Variable</button>
+        </div>
+        {(draft.vars || []).length === 0 && <p className="text-sm text-mute">Define values learners must carry between steps (like PROJECT_ID). Use them in commands as $NAME.</p>}
+        <div className="space-y-3">
+          {(draft.vars || []).map((v, i) => {
+            const setVar = (patch) => set({ vars: draft.vars.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+            return (
+              <div key={i} className="rounded-xl bg-canvas p-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div><label className={labelCls}>Name</label><input className={`${inputCls} bg-white font-mono`} placeholder="PROJECT_ID" value={v.name} onChange={(e) => setVar({ name: e.target.value.replace(/[^A-Za-z0-9_]/g, '') })} /></div>
+                  <div><label className={labelCls}>Born in</label><input className={`${inputCls} bg-white`} placeholder="Step 1" value={v.bornIn} onChange={(e) => setVar({ bornIn: e.target.value })} /></div>
+                  <div className="sm:col-span-2"><label className={labelCls}>Where to find</label><input className={`${inputCls} bg-white`} placeholder="Where the learner gets the real value" value={v.whereToFind} onChange={(e) => setVar({ whereToFind: e.target.value })} /></div>
+                  <div><label className={labelCls}>Used in</label><input className={`${inputCls} bg-white`} placeholder="Steps 1, 3" value={v.usedIn} onChange={(e) => setVar({ usedIn: e.target.value })} /></div>
+                  <div><label className={labelCls}>If wrong</label><input className={`${inputCls} bg-white`} placeholder="What breaks" value={v.ifWrong} onChange={(e) => setVar({ ifWrong: e.target.value })} /></div>
+                </div>
+                <button type="button" onClick={() => set({ vars: draft.vars.filter((_, j) => j !== i) })} aria-label={`Delete variable ${i + 1}`}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-danger transition hover:bg-red-50"><Trash2 className="h-4 w-4" /> Delete</button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       <div className="flex items-center justify-between pt-6">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><Layers className="h-4 w-4 text-mute" /> Steps <span className="text-mute">({draft.steps.length})</span></h2>
         <button type="button" onClick={addStep} className={btnIce}><Plus className="h-4 w-4" /> Add Step</button>
@@ -838,6 +973,7 @@ export default function App() {
   const [cursor, setCursor] = useState(0);
   const [collapsed, setCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth < 900);
   const [modalFile, setModalFile] = useState(null);
+  const [passportOpen, setPassportOpen] = useState(false);
   const [draft, setDraft] = useState(null);
   const [toastMsg, setToastMsg] = useState('');
   const toastTimer = useRef(null);
@@ -869,6 +1005,9 @@ export default function App() {
     return !!progress.manual[s.id];
   };
   const doneCount = lab.steps.filter(isDone).length;
+  const varValues = progress.vars || {};
+  const setVarValue = (name, v) => patchProgress((p) => ({ ...p, vars: { ...(p.vars || {}), [name]: v } }));
+  const filledVars = (lab.vars || []).filter((v) => (varValues[v.name] || '').trim()).length;
   const quizAnswers = progress.quiz || {};
   const quizScore = (lab.quiz || []).reduce((n, q, i) => n + (quizAnswers[i] === q.answer ? 1 : 0), 0);
   const quizAnswered = Object.keys(quizAnswers).length;
@@ -929,7 +1068,7 @@ export default function App() {
       <Sidebar lab={lab} collapsed={collapsed} setCollapsed={setCollapsed} cursor={mode === 'learner' ? safeCursor : null} goTo={goToAny}
         openFile={setModalFile} isDone={isDone} doneCount={doneCount} quizScore={quizScore} quizAnswered={quizAnswered} />
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-        <TopBar labs={labs} active={lab} mode={mode} setMode={enterMode} onSelect={selectLab} onNew={newLab} />
+        <TopBar labs={labs} active={lab} mode={mode} setMode={enterMode} onSelect={selectLab} onNew={newLab} onPassport={() => setPassportOpen(true)} filled={filledVars} />
         <main ref={mainRef} className="relative min-h-0 flex-1 overflow-y-auto rounded-[18px] bg-white ring-1 ring-[#E5E7EB] scroll-thin">
           {mode === 'learner' ? (
             <div className="mx-auto max-w-5xl px-8 py-6">
@@ -940,7 +1079,7 @@ export default function App() {
                   reset={() => patchProgress((p) => ({ ...p, quiz: {} }))} />
               ) : (
                 <StepCard key={lab.steps[safeCursor].id} lab={lab} step={lab.steps[safeCursor]} index={safeCursor}
-                  progress={progress} toggleCheck={toggleCheck} toggleManual={toggleManual}
+                  progress={progress} values={varValues} toggleCheck={toggleCheck} toggleManual={toggleManual}
                   isDone={isDone} goTo={goTo} openFile={setModalFile} toast={toast} />
               )}
             </div>
@@ -950,6 +1089,7 @@ export default function App() {
         </main>
       </div>
 
+      {passportOpen && <KeyPassport lab={lab} values={varValues} setValue={setVarValue} clearAll={() => patchProgress((p) => ({ ...p, vars: {} }))} onClose={() => setPassportOpen(false)} />}
       {modalFile && <FileModal file={modalFile} lab={lab} onClose={() => setModalFile(null)} toast={toast} />}
       <Toast msg={toastMsg} />
     </div>

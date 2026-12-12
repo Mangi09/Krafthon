@@ -8,6 +8,11 @@ export const SAMPLE_LABS = [
     difficulty: 'Intermediate',
     time: '35 min',
     filesBase: 'https://labs.kraftlab.dev/cloud-run',
+    vars: [
+      { name: 'PROJECT_ID', bornIn: 'Step 1', whereToFind: 'Cloud Console project picker, or: gcloud config get-value project', usedIn: 'Steps 1, 3, 4', ifWrong: 'Errors such as "project not found" or "permission denied" on every gcloud command' },
+      { name: 'REGION', bornIn: 'Step 1', whereToFind: 'Choose one yourself; this lab uses us-central1', usedIn: 'Steps 1, 3, 4', ifWrong: 'The service or repository is created in a different region than the image, so deploy cannot find the image' },
+      { name: 'IMAGE', bornIn: 'Step 3', whereToFind: 'Artifact Registry > apps > orders-api, or the IMAGES line of the build output in Step 2', usedIn: 'Step 3', ifWrong: 'Deploy fails with "Image not found" or "manifest unknown"' },
+    ],
     steps: [
       {
         id: 'cr-1',
@@ -15,7 +20,9 @@ export const SAMPLE_LABS = [
         instructions:
           'Point the gcloud CLI at your lab project and switch on the three APIs Cloud Run needs: Cloud Run itself, Cloud Build to build the image, and Artifact Registry to store it.',
         code:
-          'gcloud config set project $PROJECT_ID\ngcloud services enable run.googleapis.com \\\n  cloudbuild.googleapis.com \\\n  artifactregistry.googleapis.com\ngcloud artifacts repositories create apps \\\n  --repository-format=docker --location=us-central1',
+          'gcloud config set project $PROJECT_ID\ngcloud services enable run.googleapis.com \\\n  cloudbuild.googleapis.com \\\n  artifactregistry.googleapis.com\ngcloud artifacts repositories create apps \\\n  --repository-format=docker --location=$REGION',
+        expectedOutput:
+          'Updated property [core/project].\nOperation "operations/acf.p2-8841-1c2d" finished successfully.\nCreated repository [apps].',
         hint:
           'Cloud Run does not build your code. Which service turns source into an image, and where does that image have to live before Cloud Run can pull it?',
         checks: [
@@ -31,6 +38,8 @@ export const SAMPLE_LABS = [
         instructions:
           'Download the Dockerfile and cloudbuild.yaml into the service folder, then submit the build. The Dockerfile uses a multi-stage build so the final image only carries production dependencies.',
         code: 'gcloud builds submit --config cloudbuild.yaml \\\n  --substitutions=_TAG=v1 .',
+        expectedOutput:
+          'DONE\nID: 7c1e2f4a-3b9d-4d0e-9a51-0c8f6e2b7d11\nDURATION: 1M12S\nIMAGES: us-central1-docker.pkg.dev/my-project/apps/orders-api:v1\nSTATUS: SUCCESS',
         hint:
           'Look at the two FROM lines in the Dockerfile. Why would the second stage copy node_modules from the first instead of running npm ci again?',
         checks: [
@@ -57,7 +66,9 @@ export const SAMPLE_LABS = [
         instructions:
           'Deploy the image as a new revision that receives no traffic, tag it "canary", then use the helper script to send 10% of requests to it while the rest stay on the stable revision.',
         code:
-          'IMAGE=us-central1-docker.pkg.dev/$PROJECT_ID/apps/orders-api:v1\ngcloud run deploy orders-api --image $IMAGE \\\n  --region us-central1 --no-traffic --tag canary \\\n  --allow-unauthenticated\nbash traffic-split.sh canary 10',
+          'IMAGE=$REGION-docker.pkg.dev/$PROJECT_ID/apps/orders-api:v1\ngcloud run deploy orders-api --image $IMAGE \\\n  --region $REGION --no-traffic --tag canary \\\n  --allow-unauthenticated\nbash traffic-split.sh canary 10',
+        expectedOutput:
+          'Service [orders-api] revision [orders-api-00002-kaf] has been deployed and is serving 0 percent of traffic.\nSending 10% of traffic to tag \'canary\'...\nCurrent split:\nREVISION              TRAFFIC  TAG\norders-api-00001-bez  90%\norders-api-00002-kaf  10%      canary',
         hint:
           'If the canary starts throwing 5xx errors at 10%, what is the fastest way to protect the other 90% of users: redeploy, delete, or shift traffic?',
         checks: [
@@ -79,7 +90,9 @@ export const SAMPLE_LABS = [
         instructions:
           'Watch the error rate on the canary for a few minutes. If it matches the baseline, promote it to 100%. Then delete the lab resources so nothing keeps billing.',
         code:
-          'gcloud run services update-traffic orders-api \\\n  --region us-central1 --to-latest\n\n# clean up\ngcloud run services delete orders-api --region us-central1 --quiet\ngcloud artifacts repositories delete apps --location us-central1 --quiet',
+          'gcloud run services update-traffic orders-api \\\n  --region $REGION --to-latest\n\n# clean up\ngcloud run services delete orders-api --region $REGION --quiet\ngcloud artifacts repositories delete apps --location $REGION --quiet',
+        expectedOutput:
+          'Traffic: 100% orders-api-00002-kaf\nDeleted service [orders-api].\nDeleted repository [apps].',
         hint:
           'What two numbers would you compare between the canary and the stable revision before deciding to promote?',
         checks: [
@@ -138,6 +151,10 @@ export const SAMPLE_LABS = [
     difficulty: 'Advanced',
     time: '45 min',
     filesBase: 'https://labs.kraftlab.dev/latency',
+    vars: [
+      { name: 'DATABASE_URL', bornIn: 'Step 2', whereToFind: 'Your lab handout, or the Cloud SQL / database connection details page', usedIn: 'Step 2', ifWrong: 'psql reports "connection refused" or "password authentication failed", so the index is never created' },
+      { name: 'API_URL', bornIn: 'Step 3', whereToFind: 'The base URL of the API under test (no trailing slash), from your lab handout', usedIn: 'Step 3', ifWrong: 'The load test returns 404s or connection errors and the p95 numbers are meaningless' },
+    ],
     steps: [
       {
         id: 'lat-1',
@@ -146,6 +163,8 @@ export const SAMPLE_LABS = [
           'Download the sample request logs and rank requests by latency. Compare total latency with time spent in the database to see where the time is really going.',
         code:
           "jq -r '.[] | select(.latency_ms > 1000) | [.route, .latency_ms, .db_ms] | @tsv' sample-logs.json \\\n  | sort -k2 -nr | head",
+        expectedOutput:
+          'GET /orders\t2487\t2431\nGET /orders\t2398\t2340\nGET /orders\t2310\t2254\nGET /orders\t2276\t2219',
         hint:
           'If latency_ms is 2,300 and db_ms is 2,250, is the problem in your application code, the network, or the database?',
         checks: [
@@ -167,6 +186,8 @@ export const SAMPLE_LABS = [
         instructions:
           'Run EXPLAIN ANALYZE on the slow query to confirm a sequential scan, then apply the fix from query-fix.sql. The index is built concurrently so production writes are not blocked.',
         code: 'psql "$DATABASE_URL" -f query-fix.sql',
+        expectedOutput:
+          'Limit  (cost=0.43..61.20 rows=20) (actual time=0.041..0.088 rows=20 loops=1)\n  ->  Index Scan using idx_orders_customer_created on orders\n        Index Cond: (customer_id = 4821)\nPlanning Time: 0.214 ms\nExecution Time: 0.121 ms\nCREATE INDEX',
         hint:
           'The query filters on customer_id and sorts by created_at. Which column order in a composite index lets Postgres do both without a separate sort?',
         checks: [
@@ -189,6 +210,8 @@ export const SAMPLE_LABS = [
           'One fast request proves nothing. Replay realistic traffic against the endpoint and compare p95 latency before and after the index.',
         code:
           'hey -z 30s -c 25 "$API_URL/orders?customer_id=4821" | grep -E "95%|Requests/sec"',
+        expectedOutput:
+          '  95% in 0.0412 secs\n  Requests/sec:\t1184.3012',
         hint:
           'Why is p95 a better health signal for users than the average response time?',
         checks: [

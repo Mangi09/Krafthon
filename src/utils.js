@@ -90,6 +90,27 @@ export function highlightLine(line, comment) {
   return out;
 }
 
+// Splits code into segments, substituting $NAME / ${NAME} with learner-provided values.
+export function substituteSegments(code, values = {}) {
+  const names = Object.keys(values).filter((k) => values[k] !== undefined && String(values[k]).trim() !== '');
+  if (!names.length) return [{ t: code, sub: false }];
+  const alt = names.sort((a, b) => b.length - a.length).map(escapeRe).join('|');
+  const re = new RegExp('\\$(?:\\{(' + alt + ')\\}|(' + alt + ')(?![A-Za-z0-9_]))', 'g');
+  const out = [];
+  let last = 0;
+  let m;
+  while ((m = re.exec(code)) !== null) {
+    if (m.index > last) out.push({ t: code.slice(last, m.index), sub: false });
+    out.push({ t: String(values[m[1] || m[2]]).trim(), sub: true });
+    last = re.lastIndex;
+  }
+  if (last < code.length) out.push({ t: code.slice(last), sub: false });
+  return out;
+}
+
+const KEY_LINE = /STATUS:\s*SUCCESS|\bSUCCESS\b|\bENABLED\b|finished successfully|Index Scan|\d+\s*%|\bHTTP\/[\d.]+ 200\b|\bhealthy\b|\bDeployed\b|\bCREATE INDEX\b/i;
+export const isKeyLine = (line) => KEY_LINE.test(line);
+
 export const byteSize = (s) => {
   const n = new Blob([s]).size;
   return n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB';
@@ -110,7 +131,11 @@ export function cleanLab(lab) {
     ...s,
     title: (s.title || '').trim() || 'Untitled step',
     checks: (s.checks || []).map((c) => c.trim()).filter(Boolean),
+    expectedOutput: s.expectedOutput || '',
     files: s.files || [],
   }));
+  l.vars = (l.vars || [])
+    .map((v) => ({ ...v, name: String(v.name || '').replace(/[^A-Za-z0-9_]/g, '') }))
+    .filter((v) => v.name);
   return l;
 }
