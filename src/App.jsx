@@ -202,8 +202,8 @@ function FileModal({ file, lab, onClose, toast }) {
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div role="dialog" aria-modal="true" aria-label={`Preview of ${file.name}`}
-        className="pop flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-[18px] border border-line bg-white shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-line px-6 py-4">
+        className="pop flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-[18px] border border-gray-100 bg-white shadow-2xl">
+        <div className="flex items-center gap-3 border-b border-gray-100 px-6 py-4">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tile text-white">
             <FileCode2 className="h-5 w-5" />
           </div>
@@ -224,7 +224,7 @@ function FileModal({ file, lab, onClose, toast }) {
           <Highlighted text={file.content} name={file.name} numbers />
         </div>
 
-        <div className="border-t border-line bg-white px-6 py-4">
+        <div className="border-t border-gray-100 bg-white px-6 py-4">
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btnDark}
               onClick={() => { downloadBlob(file.name, file.content); toast(`Downloaded ${file.name}`); }}>
@@ -274,7 +274,7 @@ function KeyPassport({ lab, values, setValue, clearAll, onClose }) {
             <div className="rounded-xl bg-ice px-5 py-8 text-center text-sm text-mute">This lab has no key variables. Trainers can add them in Author mode.</div>
           ) : (
             <table className="w-full min-w-[760px] border-collapse">
-              <thead><tr className="border-b border-line">
+              <thead><tr className="border-b border-gray-100">
                 {['Variable', 'Born in', 'Where to find', 'Used in', 'If wrong', 'Your value'].map((h) => <th key={h} className={th}>{h}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-gray-100">
@@ -316,19 +316,19 @@ function LabSwitcher({ labs, active, onSelect, onNew }) {
   }, [open]);
 
   return (
-    <div className="relative min-w-0" ref={ref}>
+    <div className="relative min-w-0 shrink" ref={ref}>
       <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}
-        className="flex max-w-[24rem] items-center gap-2.5 rounded-full bg-ice py-1.5 pl-2 pr-3 text-left transition hover:bg-ice2">
+        className="group flex items-center gap-2.5 rounded-full py-1.5 pl-2 pr-3 text-left transition hover:bg-ice">
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-tile text-white">
           <LabIcon name={active.icon} className="h-3.5 w-3.5" />
         </span>
-        <span className="hidden min-w-0 sm:block">
-          <span className="block truncate text-sm font-semibold text-ink">{active.title || 'Untitled Lab'}</span>
+        <span className="min-w-0">
+          <span className="block whitespace-nowrap text-base font-semibold tracking-tight text-ink">{active.title || 'Untitled Lab'}</span>
         </span>
-        <ChevronDown className={`h-4 w-4 shrink-0 text-mute transition ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`h-4 w-4 shrink-0 text-mute transition ${open ? 'rotate-180 opacity-100' : 'opacity-40 group-hover:opacity-100'}`} />
       </button>
       {open && (
-        <div role="listbox" className="pop absolute left-0 top-full z-40 mt-2 w-[22rem] max-w-[90vw] rounded-2xl border border-line bg-white p-2 shadow-xl">
+        <div role="listbox" className="pop absolute left-0 top-full z-40 mt-2 w-[22rem] max-w-[90vw] rounded-2xl border border-gray-100 bg-white p-2 shadow-xl">
           {labs.map((l) => (
             <button key={l.id} type="button" role="option" aria-selected={l.id === active.id}
               onClick={() => { onSelect(l.id); setOpen(false); }}
@@ -343,7 +343,7 @@ function LabSwitcher({ labs, active, onSelect, onNew }) {
               {l.id === active.id && <Check className="h-4 w-4 text-ok" />}
             </button>
           ))}
-          <div className="my-1 border-t border-line" />
+          <div className="my-1 border-t border-gray-100" />
           <button type="button" onClick={() => { onNew(); setOpen(false); }}
             className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-ink transition hover:bg-ice/60">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-dashed border-gray-300 text-mute">
@@ -359,7 +359,7 @@ function LabSwitcher({ labs, active, onSelect, onNew }) {
 
 function TopBar({ labs, active, mode, setMode, onSelect, onNew, onPassport, filled }) {
   return (
-    <header className="flex h-[52px] shrink-0 items-center justify-between gap-4 rounded-[18px] bg-white px-3 ring-1 ring-[#E5E7EB]">
+    <header className="flex h-[52px] shrink-0 items-center justify-between gap-4 rounded-[18px] bg-white px-3">
       <div className="flex min-w-0 items-center gap-2">
         <LabSwitcher labs={labs} active={active} onSelect={onSelect} onNew={onNew} />
         <button type="button" onClick={onPassport} aria-label="Open Key Passport"
@@ -429,7 +429,7 @@ function Sidebar({ lab, collapsed, setCollapsed, cursor, goTo, openFile, isDone,
   const total = lab.steps.length;
   const hasQuiz = lab.quiz && lab.quiz.length > 0;
   const logo = <span className="font-serif text-2xl font-bold leading-none tracking-tight text-brand" aria-label="LabsKraft">L</span>;
-  const shell = 'flex shrink-0 flex-col rounded-[18px] bg-white ring-1 ring-[#E5E7EB]';
+  const shell = 'flex shrink-0 flex-col rounded-[18px] bg-white';
 
   if (collapsed) {
     return (
@@ -534,16 +534,12 @@ function Sidebar({ lab, collapsed, setCollapsed, cursor, goTo, openFile, isDone,
 /* ------------------------------------------------------------------ */
 function MissionHeader({ lab }) {
   return (
-    <section className="flex items-start gap-4 border-b border-gray-100 pb-5">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-tile text-white"><LabIcon name={lab.icon} className="h-5 w-5" /></div>
-      <div className="min-w-0 flex-1">
-        <h1 className="text-xl font-semibold tracking-tight text-ink">{lab.title}</h1>
-        <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-mute">{lab.hook}</p>
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          <span className={`${pill} bg-ice text-ink`}><Gauge className="h-3.5 w-3.5" /> {lab.difficulty}</span>
-          <span className={`${pill} bg-ice text-ink`}><Clock className="h-3.5 w-3.5" /> {lab.time}</span>
-          <span className={`${pill} bg-ice text-ink`}><Layers className="h-3.5 w-3.5" /> {lab.steps.length} steps</span>
-        </div>
+    <section className="border-b border-gray-100 pb-4">
+      <p className="line-clamp-2 text-sm leading-relaxed text-mute">{lab.hook}</p>
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <span className={`${pill} bg-ice text-ink`}><Gauge className="h-3.5 w-3.5" /> {lab.difficulty}</span>
+        <span className={`${pill} bg-ice text-ink`}><Clock className="h-3.5 w-3.5" /> {lab.time}</span>
+        <span className={`${pill} bg-ice text-ink`}><Layers className="h-3.5 w-3.5" /> {lab.steps.length} steps</span>
       </div>
     </section>
   );
@@ -1069,7 +1065,7 @@ export default function App() {
         openFile={setModalFile} isDone={isDone} doneCount={doneCount} quizScore={quizScore} quizAnswered={quizAnswered} />
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <TopBar labs={labs} active={lab} mode={mode} setMode={enterMode} onSelect={selectLab} onNew={newLab} onPassport={() => setPassportOpen(true)} filled={filledVars} />
-        <main ref={mainRef} className="relative min-h-0 flex-1 overflow-y-auto rounded-[18px] bg-white ring-1 ring-[#E5E7EB] scroll-thin">
+        <main ref={mainRef} className="relative min-h-0 flex-1 overflow-y-auto rounded-[18px] bg-white scroll-thin">
           {mode === 'learner' ? (
             <div className="mx-auto max-w-5xl px-8 py-6">
               <MissionHeader lab={lab} />
