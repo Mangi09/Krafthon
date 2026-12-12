@@ -1,0 +1,241 @@
+export const SAMPLE_LABS = [
+  {
+    id: 'lab-cloud-run',
+    icon: 'container',
+    title: 'Deploy a Containerized Microservice on Cloud Run',
+    hook:
+      'Your team just shipped orders-api and product wants it live before Friday\'s sale. Build the image, deploy it to Cloud Run, and roll it out to 10% of users first so a bad release never hits everyone.',
+    difficulty: 'Intermediate',
+    time: '35 min',
+    filesBase: 'https://labs.kraftlab.dev/cloud-run',
+    steps: [
+      {
+        id: 'cr-1',
+        title: 'Prepare your project and enable APIs',
+        instructions:
+          'Point the gcloud CLI at your lab project and switch on the three APIs Cloud Run needs: Cloud Run itself, Cloud Build to build the image, and Artifact Registry to store it.',
+        code:
+          'gcloud config set project $PROJECT_ID\ngcloud services enable run.googleapis.com \\\n  cloudbuild.googleapis.com \\\n  artifactregistry.googleapis.com\ngcloud artifacts repositories create apps \\\n  --repository-format=docker --location=us-central1',
+        hint:
+          'Cloud Run does not build your code. Which service turns source into an image, and where does that image have to live before Cloud Run can pull it?',
+        checks: [
+          'gcloud config get-value project prints my lab project',
+          'All three APIs show as ENABLED',
+          'The "apps" Artifact Registry repository exists in us-central1',
+        ],
+        files: [],
+      },
+      {
+        id: 'cr-2',
+        title: 'Containerize the service and build the image',
+        instructions:
+          'Download the Dockerfile and cloudbuild.yaml into the service folder, then submit the build. The Dockerfile uses a multi-stage build so the final image only carries production dependencies.',
+        code: 'gcloud builds submit --config cloudbuild.yaml \\\n  --substitutions=_TAG=v1 .',
+        hint:
+          'Look at the two FROM lines in the Dockerfile. Why would the second stage copy node_modules from the first instead of running npm ci again?',
+        checks: [
+          'Dockerfile and cloudbuild.yaml are in the service root',
+          'The build finished with STATUS: SUCCESS',
+          'orders-api:v1 appears in Artifact Registry',
+        ],
+        files: [
+          {
+            name: 'Dockerfile',
+            content:
+              '# syntax=docker/dockerfile:1\n# ---- Stage 1: install production dependencies ----\nFROM node:20-slim AS deps\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev\n\n# ---- Stage 2: small runtime image ----\nFROM node:20-slim\nENV NODE_ENV=production\nENV PORT=8080\nWORKDIR /app\nCOPY --from=deps /app/node_modules ./node_modules\nCOPY . .\n\n# Cloud Run injects $PORT; the app must listen on 0.0.0.0:$PORT\nEXPOSE 8080\nUSER node\nCMD ["node", "server.js"]\n',
+          },
+          {
+            name: 'cloudbuild.yaml',
+            content:
+              '# Builds and pushes orders-api to Artifact Registry\nsteps:\n  - name: gcr.io/cloud-builders/docker\n    args:\n      - build\n      - -t\n      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/orders-api:${_TAG}\n      - .\n  - name: gcr.io/cloud-builders/docker\n    args:\n      - push\n      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/orders-api:${_TAG}\n\nsubstitutions:\n  _REGION: us-central1\n  _REPO: apps\n  _TAG: v1\n\nimages:\n  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/orders-api:${_TAG}\n\noptions:\n  logging: CLOUD_LOGGING_ONLY\n',
+          },
+        ],
+      },
+      {
+        id: 'cr-3',
+        title: 'Deploy and canary-split the traffic',
+        instructions:
+          'Deploy the image as a new revision that receives no traffic, tag it "canary", then use the helper script to send 10% of requests to it while the rest stay on the stable revision.',
+        code:
+          'IMAGE=us-central1-docker.pkg.dev/$PROJECT_ID/apps/orders-api:v1\ngcloud run deploy orders-api --image $IMAGE \\\n  --region us-central1 --no-traffic --tag canary \\\n  --allow-unauthenticated\nbash traffic-split.sh canary 10',
+        hint:
+          'If the canary starts throwing 5xx errors at 10%, what is the fastest way to protect the other 90% of users: redeploy, delete, or shift traffic?',
+        checks: [
+          'A new revision exists with the "canary" tag',
+          'traffic-split.sh printed a 90 / 10 split',
+          'The canary URL returns HTTP 200 on /healthz',
+        ],
+        files: [
+          {
+            name: 'traffic-split.sh',
+            content:
+              '#!/usr/bin/env bash\n# Usage: bash traffic-split.sh <revision-tag> [percent]\nset -euo pipefail\n\nSERVICE="${SERVICE:-orders-api}"\nREGION="${REGION:-us-central1}"\nTAG="${1:?usage: traffic-split.sh <revision-tag> [percent]}"\nPERCENT="${2:-10}"\n\nif [ "$PERCENT" -lt 0 ] || [ "$PERCENT" -gt 100 ]; then\n  echo "percent must be between 0 and 100" >&2\n  exit 1\nfi\n\necho "Sending ${PERCENT}% of traffic to tag \'${TAG}\'..."\ngcloud run services update-traffic "$SERVICE" \\\n  --region "$REGION" \\\n  --to-tags "${TAG}=${PERCENT}"\n\necho "Current split:"\ngcloud run services describe "$SERVICE" --region "$REGION" \\\n  --format="table(status.traffic.revisionName, status.traffic.percent, status.traffic.tag)"\n',
+          },
+        ],
+      },
+      {
+        id: 'cr-4',
+        title: 'Verify, promote, and clean up',
+        instructions:
+          'Watch the error rate on the canary for a few minutes. If it matches the baseline, promote it to 100%. Then delete the lab resources so nothing keeps billing.',
+        code:
+          'gcloud run services update-traffic orders-api \\\n  --region us-central1 --to-latest\n\n# clean up\ngcloud run services delete orders-api --region us-central1 --quiet\ngcloud artifacts repositories delete apps --location us-central1 --quiet',
+        hint:
+          'What two numbers would you compare between the canary and the stable revision before deciding to promote?',
+        checks: [
+          'Canary error rate matched the stable revision',
+          '100% of traffic now points at the new revision',
+          'Service and repository are deleted',
+        ],
+        files: [],
+      },
+    ],
+    quiz: [
+      {
+        q: 'You send 5% of traffic to a new revision and its 5xx rate is 3% while the stable revision sits at 0.1%. What is the best next action?',
+        options: [
+          'Wait 24 hours to see whether the error rate settles',
+          'Shift traffic back to the stable revision, then investigate the canary logs',
+          'Promote the canary to 100% so errors are spread evenly',
+          'Delete the whole service and redeploy from scratch',
+        ],
+        answer: 1,
+        explain:
+          'Traffic splitting makes rollback an instant routing change. Send users back to the known-good revision first, then debug the canary without user impact.',
+      },
+      {
+        q: 'Your container runs fine locally, but Cloud Run reports "container failed to start and listen on the port defined by PORT". What is the most likely cause?',
+        options: [
+          'The image is larger than 100 MB',
+          'The service account is missing the Owner role',
+          'The app listens on a hardcoded port or on localhost instead of 0.0.0.0:$PORT',
+          'The region does not support Node.js',
+        ],
+        answer: 2,
+        explain:
+          'Cloud Run injects the PORT environment variable and probes it from outside the container, so the process must bind to 0.0.0.0 on that port.',
+      },
+      {
+        q: 'Why does the Dockerfile in this lab use a multi-stage build?',
+        options: [
+          'To keep build tools out of the final image, giving a smaller image and faster cold starts',
+          'Cloud Run refuses single-stage Dockerfiles',
+          'To run two containers in the same revision',
+          'To avoid needing an Artifact Registry repository',
+        ],
+        answer: 0,
+        explain:
+          'Only the runtime stage ships. Smaller images pull faster, which directly improves cold-start latency and shrinks the attack surface.',
+      },
+    ],
+  },
+  {
+    id: 'lab-latency',
+    icon: 'activity',
+    title: 'Debug a High-Latency API & Database Bottleneck',
+    hook:
+      'Checkout p95 jumped from 280 ms to 2.4 s after last week\'s release and support tickets are piling up. Trace the slow requests to the database, fix the query, and prove the fix with numbers.',
+    difficulty: 'Advanced',
+    time: '45 min',
+    filesBase: 'https://labs.kraftlab.dev/latency',
+    steps: [
+      {
+        id: 'lat-1',
+        title: 'Find the slowest route in the logs',
+        instructions:
+          'Download the sample request logs and rank requests by latency. Compare total latency with time spent in the database to see where the time is really going.',
+        code:
+          "jq -r '.[] | select(.latency_ms > 1000) | [.route, .latency_ms, .db_ms] | @tsv' sample-logs.json \\\n  | sort -k2 -nr | head",
+        hint:
+          'If latency_ms is 2,300 and db_ms is 2,250, is the problem in your application code, the network, or the database?',
+        checks: [
+          'I listed every request slower than 1 second',
+          'I identified the route with the highest latency',
+          'I confirmed most of that time is spent in the database',
+        ],
+        files: [
+          {
+            name: 'sample-logs.json',
+            content:
+              '[\n  { "ts": "2026-03-02T10:14:03Z", "route": "GET /orders", "latency_ms": 2310, "db_ms": 2254, "rows_scanned": 4180220, "customer_id": 4821 },\n  { "ts": "2026-03-02T10:14:05Z", "route": "GET /orders", "latency_ms": 2487, "db_ms": 2431, "rows_scanned": 4180220, "customer_id": 1190 },\n  { "ts": "2026-03-02T10:14:06Z", "route": "GET /products", "latency_ms": 94, "db_ms": 41, "rows_scanned": 120, "customer_id": null },\n  { "ts": "2026-03-02T10:14:09Z", "route": "POST /cart", "latency_ms": 143, "db_ms": 62, "rows_scanned": 18, "customer_id": 7710 },\n  { "ts": "2026-03-02T10:14:11Z", "route": "GET /orders", "latency_ms": 2398, "db_ms": 2340, "rows_scanned": 4180220, "customer_id": 3302 },\n  { "ts": "2026-03-02T10:14:14Z", "route": "GET /health", "latency_ms": 4, "db_ms": 0, "rows_scanned": 0, "customer_id": null },\n  { "ts": "2026-03-02T10:14:17Z", "route": "GET /orders", "latency_ms": 2276, "db_ms": 2219, "rows_scanned": 4180220, "customer_id": 905 },\n  { "ts": "2026-03-02T10:14:20Z", "route": "POST /checkout", "latency_ms": 311, "db_ms": 188, "rows_scanned": 54, "customer_id": 4821 }\n]\n',
+          },
+        ],
+      },
+      {
+        id: 'lat-2',
+        title: 'Explain the query and add the missing index',
+        instructions:
+          'Run EXPLAIN ANALYZE on the slow query to confirm a sequential scan, then apply the fix from query-fix.sql. The index is built concurrently so production writes are not blocked.',
+        code: 'psql "$DATABASE_URL" -f query-fix.sql',
+        hint:
+          'The query filters on customer_id and sorts by created_at. Which column order in a composite index lets Postgres do both without a separate sort?',
+        checks: [
+          'EXPLAIN showed a Seq Scan on orders before the fix',
+          'The new index was created without errors',
+          'EXPLAIN now shows an Index Scan using idx_orders_customer_created',
+        ],
+        files: [
+          {
+            name: 'query-fix.sql',
+            content:
+              "-- 1. Reproduce: expect a Seq Scan on ~4M rows\nEXPLAIN (ANALYZE, BUFFERS)\nSELECT id, status, total_cents, created_at\nFROM orders\nWHERE customer_id = 4821\nORDER BY created_at DESC\nLIMIT 20;\n\n-- 2. Fix: composite index matching the filter + sort\n-- CONCURRENTLY avoids locking writes on a busy table\nCREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_customer_created\n  ON orders (customer_id, created_at DESC);\n\n-- 3. Refresh planner statistics\nANALYZE orders;\n\n-- 4. Re-check: expect an Index Scan and a few milliseconds\nEXPLAIN (ANALYZE, BUFFERS)\nSELECT id, status, total_cents, created_at\nFROM orders\nWHERE customer_id = 4821\nORDER BY created_at DESC\nLIMIT 20;\n",
+          },
+        ],
+      },
+      {
+        id: 'lat-3',
+        title: 'Prove the fix under load',
+        instructions:
+          'One fast request proves nothing. Replay realistic traffic against the endpoint and compare p95 latency before and after the index.',
+        code:
+          'hey -z 30s -c 25 "$API_URL/orders?customer_id=4821" | grep -E "95%|Requests/sec"',
+        hint:
+          'Why is p95 a better health signal for users than the average response time?',
+        checks: [
+          'p95 dropped well below the 2.4 s baseline',
+          'No increase in error responses during the test',
+          'I recorded before and after numbers for the incident report',
+        ],
+        files: [],
+      },
+    ],
+    quiz: [
+      {
+        q: 'EXPLAIN shows a Seq Scan over 4M rows of "orders" for a query filtering on customer_id. What is the most effective first fix?',
+        options: [
+          'Double the database instance size',
+          'Add an application-level cache for every request',
+          'Create an index on (customer_id, created_at)',
+          'Increase the API connection timeout',
+        ],
+        answer: 2,
+        explain:
+          'The planner scans everything because no index matches the filter. A composite index lets it jump to one customer\'s rows already sorted by date.',
+      },
+      {
+        q: 'You must add that index to a production table that takes constant writes. Which statement is safest?',
+        options: [
+          'CREATE INDEX during the lunch rush',
+          'CREATE INDEX CONCURRENTLY',
+          'DROP TABLE orders and recreate it with the index',
+          'ALTER TABLE orders SET UNLOGGED',
+        ],
+        answer: 1,
+        explain:
+          'CONCURRENTLY builds the index without taking a lock that blocks inserts and updates. It is slower, but safe for live traffic.',
+      },
+      {
+        q: 'After the fix, one test request returns in 40 ms. How should you confirm the incident is resolved?',
+        options: [
+          'Close the ticket, since 40 ms is clearly fast',
+          'Check only the average latency across the last minute',
+          'Compare p95 before and after under the same load test and watch production dashboards',
+          'Restart the API so old connections are cleared',
+        ],
+        answer: 2,
+        explain:
+          'A single request can be a lucky cache hit. Compare tail latency under equivalent load, then confirm on real production metrics.',
+      },
+    ],
+  },
+];
