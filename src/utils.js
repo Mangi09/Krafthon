@@ -90,6 +90,11 @@ export function highlightLine(line, comment) {
   return out;
 }
 
+export function termRegex(term) {
+  const t = String(term).trim();
+  return new RegExp((/^\w/.test(t) ? '\\b' : '') + escapeRe(t) + (/\w$/.test(t) ? '\\b' : ''), 'i');
+}
+
 // Splits code into segments, substituting $NAME / ${NAME} with learner-provided values.
 export function substituteSegments(code, values = {}) {
   const names = Object.keys(values).filter((k) => values[k] !== undefined && String(values[k]).trim() !== '');
@@ -132,6 +137,7 @@ export function cleanLab(lab) {
     title: (s.title || '').trim() || 'Untitled step',
     checks: (s.checks || []).map((c) => c.trim()).filter(Boolean),
     expectedOutput: s.expectedOutput || '',
+    concepts: (s.concepts || []).filter((c) => c.term && c.term.trim()).map((c) => ({ ...c, term: c.term.trim() })),
     thinkQuestion: s.thinkQuestion ?? s.hint ?? '',
     thinkAnswer: s.thinkAnswer || '',
     files: s.files || [],

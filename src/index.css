@@ -30,3 +30,7 @@ body { background: #F6F7F9; color: #111827; font-family: 'Google Sans', 'Plus Ja
 .scroll-dark::-webkit-scrollbar { width: 8px; height: 8px; }
 .scroll-dark::-webkit-scrollbar-thumb { background: #30363D; border-radius: 8px; }
 .scroll-dark::-webkit-scrollbar-track, .scroll-dark::-webkit-scrollbar-corner { background: transparent; }
+
+@keyframes xpFloat { 0% { opacity: 0; transform: translateY(10px) scale(.94); } 15% { opacity: 1; transform: translateY(0) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px) scale(1); } }
+.xp-pop { animation: xpFloat 1.9s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .xp-pop { animation: xpFloat 1.9s linear forwards; } }

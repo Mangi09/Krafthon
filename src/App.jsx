@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Container, Cloud, Rocket, Database, Activity, Check, ChevronDown, ChevronRight,
   PanelLeftClose, PanelLeftOpen, Copy, Download, Terminal, Lightbulb, X, Plus, Trash2, Upload,
   Eye, Pencil, Sparkles, Clock, ListChecks, FlaskConical, RotateCcw, ArrowRight, ArrowLeft,
   Link2, CircleCheck, CircleX, FileText, Save, FileDown, Layers, Trophy, Server, ShieldCheck,
-  Gauge, Paperclip, Flag, KeyRound, CircleCheck as CheckBadge,
+  Gauge, Paperclip, Flag, KeyRound, CircleCheck as CheckBadge, Compass, Telescope, Crown, TriangleAlert,
 } from 'lucide-react';
 import { SAMPLE_LABS } from './data.js';
 import { buildStandaloneHtml } from './exportHtml.js';
 import {
   uid, clone, copyText, downloadBlob, fileKind, highlightLine, byteSize, curlCommand, cleanLab,
-  substituteSegments, isKeyLine,
+  substituteSegments, isKeyLine, termRegex,
 } from './utils.js';
 import { LabBadge, FileIcon, duo } from './icons.jsx';
 
@@ -25,6 +25,7 @@ const GaugeD = duo(Gauge);
 const ClockD = duo(Clock);
 const LayersD = duo(Layers);
 const TerminalD = duo(Terminal);
+const CompassD = duo(Compass);
 
 const ICONS = {
   container: Container, cloud: Cloud, rocket: Rocket, database: Database, activity: Activity,
@@ -35,7 +36,7 @@ const DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
 const STORE_KEY = 'kraftlab-studio-v1';
 
 const blankStep = () => ({
-  id: uid(), title: '', instructions: '', code: '', expectedOutput: '', thinkQuestion: '', thinkAnswer: '', checks: [''], files: [],
+  id: uid(), title: '', instructions: '', code: '', expectedOutput: '', thinkQuestion: '', thinkAnswer: '', concepts: [], checks: [''], files: [],
 });
 const blankLab = () => ({
   id: uid(), isNew: true, icon: 'flask', title: '', hook: '', difficulty: 'Beginner', time: '20 min',
@@ -50,16 +51,18 @@ function loadStore() {
       if (d && Array.isArray(d.labs) && d.labs.length) {
         // migrate labs saved by an older build (no Key Passport / expected output fields)
         d.labs = d.labs.map((l) => {
-          const stale = l.vars === undefined || l.steps.some((st) => st.thinkQuestion === undefined);
+          const stale = l.vars === undefined || l.steps.some((st) => st.thinkQuestion === undefined || st.concepts === undefined);
           if (!stale) return l;
           const fresh = SAMPLE_LABS.find((x) => x.id === l.id);
           if (fresh) return clone(fresh);
           return {
             ...l,
             vars: l.vars || [],
-            steps: l.steps.map((st) => (st.thinkQuestion === undefined ? { ...st, thinkQuestion: st.hint || '', thinkAnswer: '' } : st)),
+            steps: l.steps.map((st) => ({ ...st, thinkQuestion: st.thinkQuestion === undefined ? st.hint || '' : st.thinkQuestion, thinkAnswer: st.thinkAnswer || '', concepts: st.concepts || [] })),
           };
         });
+        // newly added sample labs show up for returning users too
+        SAMPLE_LABS.forEach((sl) => { if (!d.labs.some((l) => l.id === sl.id)) d.labs.push(clone(sl)); });
         return d;
       }
     }
@@ -179,16 +182,57 @@ function ExpectedOutput({ text }) {
   );
 }
 
-function Inline({ text }) {
+const ConceptCtx = createContext(null);
+const XP_VALUES = { concept: 15, think: 10, file: 10, var: 15, step: 25, quiz: 20 };
+
+function ConceptTerm({ text, concept, stepId }) {
+  const ctx = useContext(ConceptCtx);
+  const found = !!(ctx && ctx.discovered[`${stepId}:${concept.term}`]);
+  return (
+    <button type="button" data-concept-term onClick={(e) => ctx && ctx.open(stepId, concept, e.currentTarget)}
+      aria-label={`${found ? 'Discovered concept' : 'Undiscovered concept'}: ${concept.term}`}
+      className="inline-flex items-center gap-1 rounded px-0.5 align-baseline font-medium text-ink transition hover:bg-sky/70">
+      <span className={`border-b border-dotted ${found ? 'border-ok' : 'border-primary/70'}`}>{text}</span>
+      {found
+        ? <Check className="h-3 w-3 text-ok" strokeWidth={3.5} />
+        : <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />}
+    </button>
+  );
+}
+
+// Plain text with the first occurrence of each (not yet used) concept term turned into a pill.
+function plainWithConcepts(text, concepts, used, stepId, keyBase) {
+  const out = [];
+  let rest = text;
+  let n = 0;
+  while (rest) {
+    let best = null;
+    for (const c of concepts) {
+      if (used.has(c.term)) continue;
+      const m = termRegex(c.term).exec(rest);
+      if (m && (!best || m.index < best.m.index)) best = { c, m };
+    }
+    if (!best) { out.push(rest); break; }
+    if (best.m.index > 0) out.push(rest.slice(0, best.m.index));
+    used.add(best.c.term);
+    out.push(<ConceptTerm key={`${keyBase}-${n++}`} text={best.m[0]} concept={best.c} stepId={stepId} />);
+    rest = rest.slice(best.m.index + best.m[0].length);
+  }
+  return out;
+}
+
+function Inline({ text, concepts = [], stepId, used }) {
+  const pool = used || new Set();
   return text.split(/(`[^`]+`)/g).map((p, i) => (
     p.length > 2 && p.startsWith('`') && p.endsWith('`')
       ? <code key={i} className="rounded-md bg-[#F3F4F6] px-1.5 py-0.5 font-mono text-[12.5px] text-[#111827]">{p.slice(1, -1)}</code>
-      : <span key={i}>{p}</span>
+      : <span key={i}>{concepts.length ? plainWithConcepts(p, concepts, pool, stepId, i) : p}</span>
   ));
 }
 
 // Tiny formatter: `inline code` pills, "- " bullet lists, blank-line-free paragraphs.
-function RichText({ text, className = '' }) {
+function RichText({ text, className = '', concepts = [], stepId }) {
+  const used = new Set();
   const blocks = [];
   (text || '').split('\n').forEach((raw) => {
     const line = raw.trimEnd();
@@ -203,9 +247,9 @@ function RichText({ text, className = '' }) {
     <div className={`max-w-[68ch] space-y-2 text-sm leading-[1.6] ${className}`}>
       {blocks.map((b, i) => (b.type === 'ul' ? (
         <ul key={i} className="list-disc space-y-1 pl-5 marker:text-gray-400">
-          {b.items.map((it, j) => <li key={j}><Inline text={it} /></li>)}
+          {b.items.map((it, j) => <li key={j}><Inline text={it} concepts={concepts} stepId={stepId} used={used} /></li>)}
         </ul>
-      ) : <p key={i}><Inline text={b.text} /></p>))}
+      ) : <p key={i}><Inline text={b.text} concepts={concepts} stepId={stepId} used={used} /></p>))}
     </div>
   );
 }
@@ -279,6 +323,91 @@ function FileModal({ file, lab, onClose, toast }) {
           </p>
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Concept popover + XP                                                */
+/* ------------------------------------------------------------------ */
+function ConceptPopover({ data, onClose }) {
+  const { concept, rect } = data;
+  useEffect(() => {
+    const key = (e) => e.key === 'Escape' && onClose();
+    const down = (e) => { if (!e.target.closest('[data-concept-card]') && !e.target.closest('[data-concept-term]')) onClose(); };
+    window.addEventListener('keydown', key);
+    document.addEventListener('mousedown', down);
+    window.addEventListener('scroll', onClose, true);
+    window.addEventListener('resize', onClose);
+    return () => {
+      window.removeEventListener('keydown', key);
+      document.removeEventListener('mousedown', down);
+      window.removeEventListener('scroll', onClose, true);
+      window.removeEventListener('resize', onClose);
+    };
+  }, [onClose]);
+  const W = 384;
+  const left = Math.max(12, Math.min(rect.left, window.innerWidth - Math.min(W, window.innerWidth - 24) - 12));
+  const flip = rect.bottom + 320 > window.innerHeight && rect.top > 320;
+  const style = flip ? { left, bottom: window.innerHeight - rect.top + 8 } : { left, top: rect.bottom + 8 };
+  return (
+    <div data-concept-card role="dialog" aria-label={`Concept: ${concept.term}`} style={style}
+      className="pop fixed z-[55] w-[calc(100vw-24px)] max-w-sm rounded-2xl bg-white p-4 shadow-[0_16px_40px_-8px_rgba(17,24,39,0.28)] ring-1 ring-black/5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-[15px] font-semibold leading-tight text-ink">{concept.term}</h3>
+          <span className={`${pill} mt-1.5 bg-emerald-50 !py-0.5 text-[11px] text-emerald-700`}><Sparkles className="h-3 w-3" /> Concept Unlocked</span>
+        </div>
+        <button type="button" aria-label="Close concept" onClick={onClose} className="rounded-full p-1.5 text-mute transition hover:bg-ice hover:text-ink"><X className="h-4 w-4" /></button>
+      </div>
+      <div className="mt-3 space-y-2.5 text-[13px] leading-relaxed text-gray-700">
+        <div><p className="text-[11px] font-bold uppercase tracking-wide text-mute">What it is</p><p className="mt-0.5">{concept.what}</p></div>
+        <div><p className="text-[11px] font-bold uppercase tracking-wide text-mute">Why it matters here</p><p className="mt-0.5">{concept.whyHere}</p></div>
+        {concept.trap && (
+          <div className="flex items-start gap-2 rounded-xl bg-amberbg px-3 py-2 text-amberfg">
+            <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amberic" />
+            <p><span className="font-semibold">Common trap: </span>{concept.trap}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const RANKS = [
+  { name: 'Observer', min: 0, Icon: Eye },
+  { name: 'Explorer', min: 40, Icon: Compass },
+  { name: 'Deep Diver', min: 100, Icon: Telescope },
+  { name: 'Lab Master', min: 180, Icon: Crown },
+];
+const rankFor = (xp) => RANKS.reduce((r, x) => (xp >= x.min ? x : r), RANKS[0]);
+
+function XpBar({ xp }) {
+  const rank = rankFor(xp);
+  const next = RANKS[RANKS.indexOf(rank) + 1];
+  const pct = next ? Math.min(100, ((xp - rank.min) / (next.min - rank.min)) * 100) : 100;
+  const RIcon = rank.Icon;
+  return (
+    <div className="rounded-xl bg-sky/70 px-3 py-2" title={next ? `${next.min - xp} XP to ${next.name}` : 'Top rank reached'}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-primaryh"><RIcon className="h-4 w-4 shrink-0" strokeWidth={1.75} /> <span className="truncate">{rank.name}</span></span>
+        <span className="shrink-0 text-[12px] font-bold text-ink" aria-label="Explorer XP">{xp} XP</span>
+      </div>
+      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/80">
+        <div className="h-full rounded-full bg-primary transition-all duration-700 ease-out" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function XpPops({ pops }) {
+  return (
+    <div className="pointer-events-none fixed right-8 top-[84px] z-[65] flex flex-col items-end gap-1.5" aria-live="polite">
+      {pops.map((p) => (
+        <div key={p.id} className="xp-pop inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-white shadow-lg">
+          <Sparkles className="h-3.5 w-3.5" /> {p.text}
+        </div>
+      ))}
     </div>
   );
 }
@@ -467,7 +596,7 @@ function FileTree({ files, onOpen }) {
   );
 }
 
-function Sidebar({ lab, cursor, goTo, openFile, isDone, doneCount, quizScore, quizAnswered }) {
+function Sidebar({ lab, cursor, goTo, openFile, isDone, doneCount, quizScore, quizAnswered, xp }) {
   const [listOpen, setListOpen] = useState(true);
   const [closedFiles, setClosedFiles] = useState({});
   const total = lab.steps.length;
@@ -533,6 +662,7 @@ function Sidebar({ lab, cursor, goTo, openFile, isDone, doneCount, quizScore, qu
             <p className="text-xs text-mute">{total ? Math.round((doneCount / total) * 100) : 0}% complete</p>
           </div>
         </div>
+        <XpBar xp={xp} />
         <button type="button" disabled={!hasQuiz} onClick={() => goTo('quiz')} aria-label="Jump to Quick Check"
           className="flex w-full items-center justify-center gap-1.5 rounded-full bg-ice px-3 py-2 text-xs font-semibold text-ink transition hover:bg-ice2 disabled:opacity-50">
           <TrophyD className="h-4 w-4 text-amberic" /> {hasQuiz ? 'Jump to Quick Check' : 'No quick check'}
@@ -545,10 +675,10 @@ function Sidebar({ lab, cursor, goTo, openFile, isDone, doneCount, quizScore, qu
 /* ------------------------------------------------------------------ */
 /* Learner workspace                                                   */
 /* ------------------------------------------------------------------ */
-function MissionHeader({ lab }) {
+function MissionHeader({ lab, step }) {
   return (
     <section className="border-b border-gray-100 pb-4">
-      <p className="line-clamp-3 max-w-[68ch] text-sm leading-[1.6] text-mute">{lab.hook}</p>
+      <p className="line-clamp-3 max-w-[68ch] text-sm leading-[1.6] text-mute"><Inline text={lab.hook} concepts={step ? step.concepts || [] : []} stepId={step ? step.id : ""} used={new Set()} /></p>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <span className={`${pill} bg-ice text-ink`}><GaugeD className="h-4 w-4 text-amberic" /> {lab.difficulty}</span>
         <span className={`${pill} bg-ice text-ink`}><ClockD className="h-4 w-4 text-primary" /> {lab.time}</span>
@@ -558,22 +688,39 @@ function MissionHeader({ lab }) {
   );
 }
 
-function StepCard({ lab, step, index, progress, values, toggleCheck, toggleManual, isDone, goTo, openFile, toast }) {
+function StepCard({ lab, step, index, progress, values, discovered, award, toggleCheck, toggleManual, isDone, goTo, openFile, toast }) {
   const [hintOpen, setHintOpen] = useState(false);
   const done = isDone(step);
   const last = index === lab.steps.length - 1;
   const hasQuiz = lab.quiz && lab.quiz.length > 0;
   const hasChecks = step.checks && step.checks.length > 0;
   const checked = step.checks.filter((_, i) => progress.checks[`${step.id}:${i}`]).length;
+  const concepts = step.concepts || [];
+  const foundCount = concepts.filter((c) => discovered[`${step.id}:${c.term}`]).length;
+  const textAll = `${step.instructions || ''}\n${lab.hook || ''}`;
+  const unmatched = concepts.filter((c) => !termRegex(c.term).test(textAll));
 
   return (
     <section className="pt-5">
       <div className="mb-1 flex items-center justify-between">
-        <span className="text-xs font-bold uppercase tracking-[0.14em] text-mute">Step {index + 1} of {lab.steps.length}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold uppercase tracking-[0.14em] text-mute">Step {index + 1} of {lab.steps.length}</span>
+          {concepts.length > 0 && (
+            <span className={`${pill} !py-0.5 text-[11px] transition-colors ${foundCount === concepts.length ? 'bg-emerald-50 text-emerald-700' : 'bg-sky text-primaryh'}`}>
+              {foundCount === concepts.length ? <Sparkles className="h-3.5 w-3.5" /> : <CompassD className="h-3.5 w-3.5" />}
+              {foundCount}/{concepts.length} concepts discovered
+            </span>
+          )}
+        </div>
         {done && <span className={`${pill} bg-emerald-50 text-emerald-700`}><Check className="h-3.5 w-3.5" strokeWidth={3} /> Complete</span>}
       </div>
       <h2 className="text-xl font-semibold tracking-tight text-ink">{step.title}</h2>
-      {step.instructions && <RichText text={step.instructions} className="mt-2 text-gray-700" />}
+      {step.instructions && <RichText text={step.instructions} concepts={concepts} stepId={step.id} className="mt-2 text-gray-700" />}
+      {unmatched.length > 0 && (
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mute">
+          Also unlock: {unmatched.map((c) => <ConceptTerm key={c.term} text={c.term} concept={c} stepId={step.id} />)}
+        </p>
+      )}
 
       {(step.code || step.expectedOutput) && (
         <div className={`mt-5 grid items-stretch gap-3 ${step.code && step.expectedOutput ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
@@ -600,7 +747,7 @@ function StepCard({ lab, step, index, progress, values, toggleCheck, toggleManua
               </div>
             </div>
             {step.thinkAnswer && (
-              <button type="button" aria-expanded={hintOpen} onClick={() => setHintOpen(!hintOpen)} className={`${btnIce} shrink-0`}>
+              <button type="button" aria-expanded={hintOpen} onClick={() => { if (!hintOpen) award(`think:${step.id}`, XP_VALUES.think, 'Answer revealed'); setHintOpen(!hintOpen); }} className={`${btnIce} shrink-0`}>
                 {hintOpen ? 'Hide Answer' : 'Reveal Answer'}
                 <ChevronDown className={`h-4 w-4 transition ${hintOpen ? 'rotate-180' : ''}`} />
               </button>
@@ -929,6 +1076,31 @@ function StepEditor({ step, index, count, update, remove, toast }) {
         </div>
 
         <div>
+          <label className={labelCls}>Concept Discovery Pills (Fog of War)</label>
+          <p className="-mt-1 mb-2 text-xs text-mute">If the Term appears in the instructions it becomes a clickable pill there; otherwise it shows under the instructions.</p>
+          <div className="space-y-2.5">
+            {(step.concepts || []).map((c, i) => {
+              const setC = (patch) => update({ concepts: step.concepts.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+              return (
+                <div key={i} className="rounded-xl bg-canvas p-3.5">
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    <div><label className={labelCls}>Term</label><input className={`${inputCls} bg-white`} placeholder="Artifact Registry" value={c.term} onChange={(e) => setC({ term: e.target.value })} /></div>
+                    <div><label className={labelCls}>What it is</label><input className={`${inputCls} bg-white`} placeholder="One crisp sentence" value={c.what} onChange={(e) => setC({ what: e.target.value })} /></div>
+                    <div><label className={labelCls}>Why it matters</label><input className={`${inputCls} bg-white`} placeholder="Why it matters in this lab" value={c.whyHere} onChange={(e) => setC({ whyHere: e.target.value })} /></div>
+                    <div><label className={labelCls}>Common trap</label><input className={`${inputCls} bg-white`} placeholder="A mistake to avoid" value={c.trap} onChange={(e) => setC({ trap: e.target.value })} /></div>
+                  </div>
+                  <button type="button" aria-label={`Delete concept ${i + 1}`} onClick={() => update({ concepts: step.concepts.filter((_, j) => j !== i) })}
+                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-danger transition hover:bg-red-50"><Trash2 className="h-4 w-4" /> Delete</button>
+                </div>
+              );
+            })}
+          </div>
+          <button type="button" onClick={() => update({ concepts: [...(step.concepts || []), { term: '', what: '', whyHere: '', trap: '' }] })} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:underline">
+            <Plus className="h-4 w-4" /> Add Concept
+          </button>
+        </div>
+
+        <div>
           <label className={labelCls}>Checkpoint items</label>
           <div className="space-y-2">
             {step.checks.map((c, i) => (
@@ -1089,6 +1261,9 @@ export default function App() {
   const [collapsed, setCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth < 900);
   const [modalFile, setModalFile] = useState(null);
   const [passportOpen, setPassportOpen] = useState(false);
+  const [conceptOpen, setConceptOpen] = useState(null);
+  const [xpPops, setXpPops] = useState([]);
+  const xpKeys = useRef({});
   const [draft, setDraft] = useState(null);
   const [toastMsg, setToastMsg] = useState('');
   const toastTimer = useRef(null);
@@ -1107,7 +1282,7 @@ export default function App() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify({ labs, activeId, progress: progressAll })); } catch (e) { /* ignore */ }
   }, [labs, activeId, progressAll]);
 
-  useEffect(() => { mainRef.current && mainRef.current.scrollTo({ top: 0 }); }, [cursor, mode, activeId]);
+  useEffect(() => { mainRef.current && mainRef.current.scrollTo({ top: 0 }); setConceptOpen(null); }, [cursor, mode, activeId]);
 
   const patchProgress = (fn) =>
     setProgressAll((all) => {
@@ -1121,15 +1296,56 @@ export default function App() {
   };
   const doneCount = lab.steps.filter(isDone).length;
   const varValues = progress.vars || {};
-  const setVarValue = (name, v) => patchProgress((p) => ({ ...p, vars: { ...(p.vars || {}), [name]: v } }));
+  const setVarValue = (name, v) => {
+    patchProgress((p) => ({ ...p, vars: { ...(p.vars || {}), [name]: v } }));
+    if (String(v).trim()) award(`var:${name}`, XP_VALUES.var, 'Custom value applied');
+  };
   const filledVars = (lab.vars || []).filter((v) => (varValues[v.name] || '').trim()).length;
   const quizAnswers = progress.quiz || {};
   const quizScore = (lab.quiz || []).reduce((n, q, i) => n + (quizAnswers[i] === q.answer ? 1 : 0), 0);
   const quizAnswered = Object.keys(quizAnswers).length;
 
-  const toggleCheck = (sid, i) =>
-    patchProgress((p) => ({ ...p, checks: { ...p.checks, [`${sid}:${i}`]: !p.checks[`${sid}:${i}`] } }));
-  const toggleManual = (sid) => patchProgress((p) => ({ ...p, manual: { ...p.manual, [sid]: !p.manual[sid] } }));
+  const discovered = progress.discovered || {};
+  const xpEarned = progress.xp || {};
+  const xpTotal = Object.values(xpEarned).reduce((a, b) => a + b, 0);
+
+  const pushPop = (text) => {
+    const id = uid();
+    setXpPops((ps) => [...ps.slice(-2), { id, text }]);
+    setTimeout(() => setXpPops((ps) => ps.filter((x) => x.id !== id)), 2000);
+  };
+  // Award XP once per unique key (per lab, persisted); never double-counts.
+  const award = (key, amount, label) => {
+    const seen = xpKeys.current[lab.id] || (xpKeys.current[lab.id] = new Set(Object.keys(xpEarned)));
+    if (seen.has(key)) return;
+    seen.add(key);
+    patchProgress((p) => ({ ...p, xp: { ...(p.xp || {}), [key]: amount } }));
+    pushPop(`+${amount} XP · ${label}`);
+    const before = rankFor(xpTotal);
+    const after = rankFor(xpTotal + amount);
+    if (after.name !== before.name) setTimeout(() => pushPop(`Rank up · ${after.name}`), 350);
+  };
+
+  const openConcept = (stepId, concept, el) => {
+    const key = `${stepId}:${concept.term}`;
+    if (conceptOpen && conceptOpen.key === key) { setConceptOpen(null); return; }
+    const r = el.getBoundingClientRect();
+    setConceptOpen({ key, concept, rect: { top: r.top, bottom: r.bottom, left: r.left } });
+    patchProgress((p) => ({ ...p, discovered: { ...(p.discovered || {}), [key]: true } }));
+    award(`concept:${key}`, XP_VALUES.concept, 'Concept unlocked');
+  };
+  const openFile = (f) => { setModalFile(f); award(`file:${f.name}`, XP_VALUES.file, 'File inspected'); };
+
+  const toggleCheck = (sid, i) => {
+    const on = !progress.checks[`${sid}:${i}`];
+    patchProgress((p) => ({ ...p, checks: { ...p.checks, [`${sid}:${i}`]: on } }));
+    const st = lab.steps.find((x) => x.id === sid);
+    if (on && st && st.checks.every((_, j) => j === i || progress.checks[`${sid}:${j}`])) award(`step:${sid}`, XP_VALUES.step, 'Step complete');
+  };
+  const toggleManual = (sid) => {
+    if (!progress.manual[sid]) award(`step:${sid}`, XP_VALUES.step, 'Step complete');
+    patchProgress((p) => ({ ...p, manual: { ...p.manual, [sid]: !p.manual[sid] } }));
+  };
 
   const goTo = (c) => setCursor(c);
   const safeCursor = cursor === 'quiz' && (lab.quiz || []).length ? 'quiz' : Math.min(typeof cursor === 'number' ? cursor : 0, lab.steps.length - 1);
@@ -1179,6 +1395,7 @@ export default function App() {
   const goToAny = (c) => { if (mode !== 'learner') setMode('learner'); setCursor(c); };
 
   return (
+    <ConceptCtx.Provider value={{ discovered, open: openConcept }}>
     <div className="flex h-full flex-col gap-2.5 bg-canvas p-2.5 text-ink">
       <TopBar labs={labs} active={lab} mode={mode} setMode={enterMode} onSelect={selectLab} onNew={newLab}
         onPassport={() => setPassportOpen(true)} filled={filledVars} sidebarOpen={!collapsed} toggleSidebar={() => setCollapsed(!collapsed)} />
@@ -1186,21 +1403,24 @@ export default function App() {
         <div className={`shrink-0 overflow-hidden transition-[width,visibility] duration-300 ease-out ${collapsed ? 'invisible w-0' : 'visible w-[282px]'}`} aria-hidden={collapsed}>
           <div className="h-full w-[282px] pr-2.5">
             <Sidebar lab={lab} cursor={mode === 'learner' ? safeCursor : null} goTo={goToAny}
-              openFile={setModalFile} isDone={isDone} doneCount={doneCount} quizScore={quizScore} quizAnswered={quizAnswered} />
+              openFile={openFile} isDone={isDone} doneCount={doneCount} quizScore={quizScore} quizAnswered={quizAnswered} xp={xpTotal} />
           </div>
         </div>
         <main ref={mainRef} className="relative min-h-0 flex-1 overflow-y-auto rounded-[18px] bg-white scroll-thin">
           {mode === 'learner' ? (
             <div className="mx-auto max-w-5xl px-8 py-6">
-              <MissionHeader lab={lab} />
+              <MissionHeader lab={lab} step={safeCursor === 'quiz' ? null : lab.steps[safeCursor]} />
               {safeCursor === 'quiz' ? (
                 <QuizCard key={lab.id} lab={lab} answers={quizAnswers} score={quizScore}
-                  answer={(qi, oi) => patchProgress((p) => ({ ...p, quiz: { ...p.quiz, [qi]: oi } }))}
+                  answer={(qi, oi) => {
+                    patchProgress((p) => ({ ...p, quiz: { ...p.quiz, [qi]: oi } }));
+                    if (oi === lab.quiz[qi].answer) award(`quiz:${qi}`, XP_VALUES.quiz, 'Correct answer');
+                  }}
                   reset={() => patchProgress((p) => ({ ...p, quiz: {} }))} />
               ) : (
                 <StepCard key={lab.steps[safeCursor].id} lab={lab} step={lab.steps[safeCursor]} index={safeCursor}
                   progress={progress} values={varValues} toggleCheck={toggleCheck} toggleManual={toggleManual}
-                  isDone={isDone} goTo={goTo} openFile={setModalFile} toast={toast} />
+                  isDone={isDone} goTo={goTo} openFile={openFile} toast={toast} discovered={discovered} award={award} />
               )}
             </div>
           ) : (
@@ -1211,7 +1431,10 @@ export default function App() {
 
       {passportOpen && <KeyPassport lab={lab} values={varValues} setValue={setVarValue} clearAll={() => patchProgress((p) => ({ ...p, vars: {} }))} onClose={() => setPassportOpen(false)} />}
       {modalFile && <FileModal file={modalFile} lab={lab} onClose={() => setModalFile(null)} toast={toast} />}
+      {conceptOpen && <ConceptPopover data={conceptOpen} onClose={() => setConceptOpen(null)} />}
+      <XpPops pops={xpPops} />
       <Toast msg={toastMsg} />
     </div>
+    </ConceptCtx.Provider>
   );
 }

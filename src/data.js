@@ -1,279 +1,361 @@
 export const SAMPLE_LABS = [
   {
-    id: 'lab-cloud-run',
-    icon: 'container',
-    title: 'Deploy a Containerized Microservice on Cloud Run',
-    hook:
-      'Your team just shipped orders-api and product wants it live before Friday\'s sale. Build the image, deploy it to Cloud Run, and roll it out to 10% of users first so a bad release never hits everyone.',
-    difficulty: 'Intermediate',
-    time: '35 min',
-    filesBase: 'https://labs.kraftlab.dev/cloud-run',
-    vars: [
-      { name: 'PROJECT_ID', bornIn: 'Step 1', whereToFind: 'Cloud Console project picker, or: gcloud config get-value project', usedIn: 'Steps 1, 3, 4', ifWrong: 'Errors such as "project not found" or "permission denied" on every gcloud command' },
-      { name: 'REGION', bornIn: 'Step 1', whereToFind: 'Choose one yourself; this lab uses us-central1', usedIn: 'Steps 1, 3, 4', ifWrong: 'The service or repository is created in a different region than the image, so deploy cannot find the image' },
-      { name: 'IMAGE', bornIn: 'Step 3', whereToFind: 'Artifact Registry > apps > orders-api, or the IMAGES line of the build output in Step 2', usedIn: 'Step 3', ifWrong: 'Deploy fails with "Image not found" or "manifest unknown"' },
-    ],
-    steps: [
+    "id": "lab-cloud-run",
+    "icon": "container",
+    "title": "Deploy a Containerized Microservice on Cloud Run",
+    "hook": "Your team just shipped orders-api and product wants it live before Friday's sale. Build the image, deploy it to Cloud Run, and roll it out to 10% of users first so a bad release never hits everyone.",
+    "difficulty": "Intermediate",
+    "time": "35 min",
+    "filesBase": "https://labs.kraftlab.dev/cloud-run",
+    "vars": [
       {
-        id: 'cr-1',
-        title: 'Prepare your project and enable APIs',
-        instructions:
-          'Point the `gcloud` CLI at your lab project, then enable the three APIs this lab needs:\n- `run.googleapis.com` to run the service on Cloud Run\n- `cloudbuild.googleapis.com` to build the image\n- `artifactregistry.googleapis.com` to store it\nFinally, create a Docker repository named `apps` in `$REGION`.',
-        code:
-          'gcloud config set project $PROJECT_ID\ngcloud services enable run.googleapis.com \\\n  cloudbuild.googleapis.com \\\n  artifactregistry.googleapis.com\ngcloud artifacts repositories create apps \\\n  --repository-format=docker --location=$REGION',
-        expectedOutput:
-          'Updated property [core/project].\nOperation "operations/acf.p2-8841-1c2d" finished successfully.\nCreated repository [apps].',
-        thinkQuestion:
-          'Cloud Run does not build your code. Which service turns source into an image, and where does that image have to live before Cloud Run can pull it?',
-        thinkAnswer:
-          'Cloud Build compiles your source into a container image, and Artifact Registry stores that versioned image so Cloud Run can pull and deploy it.',
-        checks: [
-          'gcloud config get-value project prints my lab project',
-          'All three APIs show as ENABLED',
-          'The "apps" Artifact Registry repository exists in us-central1',
-        ],
-        files: [],
+        "name": "PROJECT_ID",
+        "bornIn": "Step 1",
+        "whereToFind": "Cloud Console project picker, or: gcloud config get-value project",
+        "usedIn": "Steps 1, 3, 4",
+        "ifWrong": "Errors such as \"project not found\" or \"permission denied\" on every gcloud command"
       },
       {
-        id: 'cr-2',
-        title: 'Containerize the service and build the image',
-        instructions:
-          'Download both files into the service folder, then submit the build from the service root:\n- `Dockerfile` uses a multi-stage build, so the final image only carries production dependencies\n- `cloudbuild.yaml` builds the image and pushes `orders-api:v1` to Artifact Registry',
-        code: 'gcloud builds submit --config cloudbuild.yaml \\\n  --substitutions=_TAG=v1 .',
-        expectedOutput:
-          'DONE\nID: 7c1e2f4a-3b9d-4d0e-9a51-0c8f6e2b7d11\nDURATION: 1M12S\nIMAGES: us-central1-docker.pkg.dev/my-project/apps/orders-api:v1\nSTATUS: SUCCESS',
-        thinkQuestion:
-          'Look at the two `FROM` lines in the `Dockerfile`. Why would the second stage copy `node_modules` from the first instead of running `npm ci` again?',
-        thinkAnswer:
-          'Copying the already-installed `node_modules` reuses the first stage\'s work and leaves build-only tooling behind, so the final image stays small and builds stay fast.',
-        checks: [
-          'Dockerfile and cloudbuild.yaml are in the service root',
-          'The build finished with STATUS: SUCCESS',
-          'orders-api:v1 appears in Artifact Registry',
+        "name": "REGION",
+        "bornIn": "Step 1",
+        "whereToFind": "Choose one yourself; this lab uses us-central1",
+        "usedIn": "Steps 1, 3, 4",
+        "ifWrong": "The service or repository is created in a different region than the image, so deploy cannot find the image"
+      },
+      {
+        "name": "IMAGE",
+        "bornIn": "Step 3",
+        "whereToFind": "Artifact Registry > apps > orders-api, or the IMAGES line of the build output in Step 2",
+        "usedIn": "Step 3",
+        "ifWrong": "Deploy fails with \"Image not found\" or \"manifest unknown\""
+      }
+    ],
+    "steps": [
+      {
+        "id": "cr-1",
+        "title": "Prepare your project and enable APIs",
+        "instructions": "Point the `gcloud` CLI at your lab project, then enable the three APIs this lab needs:\n- `run.googleapis.com` to run the service on Cloud Run\n- `cloudbuild.googleapis.com` for Cloud Build, which builds the image\n- `artifactregistry.googleapis.com` for Artifact Registry, which stores it\nFinally, create a Docker repository named `apps` in `$REGION`.",
+        "code": "gcloud config set project $PROJECT_ID\ngcloud services enable run.googleapis.com \\\n  cloudbuild.googleapis.com \\\n  artifactregistry.googleapis.com\ngcloud artifacts repositories create apps \\\n  --repository-format=docker --location=$REGION",
+        "expectedOutput": "Updated property [core/project].\nOperation \"operations/acf.p2-8841-1c2d\" finished successfully.\nCreated repository [apps].",
+        "thinkQuestion": "Cloud Run does not build your code. Which service turns source into an image, and where does that image have to live before Cloud Run can pull it?",
+        "thinkAnswer": "Cloud Build compiles your source into a container image, and Artifact Registry stores that versioned image so Cloud Run can pull and deploy it.",
+        "checks": [
+          "gcloud config get-value project prints my lab project",
+          "All three APIs show as ENABLED",
+          "The \"apps\" Artifact Registry repository exists in us-central1"
         ],
-        files: [
+        "files": [],
+        "concepts": [
           {
-            name: 'Dockerfile',
-            content:
-              '# syntax=docker/dockerfile:1\n# ---- Stage 1: install production dependencies ----\nFROM node:20-slim AS deps\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev\n\n# ---- Stage 2: small runtime image ----\nFROM node:20-slim\nENV NODE_ENV=production\nENV PORT=8080\nWORKDIR /app\nCOPY --from=deps /app/node_modules ./node_modules\nCOPY . .\n\n# Cloud Run injects $PORT; the app must listen on 0.0.0.0:$PORT\nEXPOSE 8080\nUSER node\nCMD ["node", "server.js"]\n',
+            "term": "Artifact Registry",
+            "what": "Google Cloud's managed storage for container images and other build artifacts.",
+            "whyHere": "Cloud Run can only deploy an image it can pull, so the image must live here (or another registry) first.",
+            "trap": "Creating the repository in a different region than your service adds latency and egress cost."
           },
           {
-            name: 'cloudbuild.yaml',
-            content:
-              '# Builds and pushes orders-api to Artifact Registry\nsteps:\n  - name: gcr.io/cloud-builders/docker\n    args:\n      - build\n      - -t\n      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/orders-api:${_TAG}\n      - .\n  - name: gcr.io/cloud-builders/docker\n    args:\n      - push\n      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/orders-api:${_TAG}\n\nsubstitutions:\n  _REGION: us-central1\n  _REPO: apps\n  _TAG: v1\n\nimages:\n  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/orders-api:${_TAG}\n\noptions:\n  logging: CLOUD_LOGGING_ONLY\n',
-          },
-        ],
+            "term": "Cloud Build",
+            "what": "A managed service that runs your build steps, such as `docker build`, on Google infrastructure.",
+            "whyHere": "It turns your source and Dockerfile into the image that Step 2 pushes to the registry.",
+            "trap": "Cloud Build runs as its own service account, so a missing role fails the push, not the build."
+          }
+        ]
       },
       {
-        id: 'cr-3',
-        title: 'Deploy and canary-split the traffic',
-        instructions:
-          'Deploy the image as a new revision that gets no traffic, then split traffic:\n- Deploy with `--no-traffic --tag canary` so the revision gets its own test URL\n- Run `traffic-split.sh` to send 10% of requests to the `canary` tag\n- The remaining 90% stays on the stable revision',
-        code:
-          'IMAGE=$REGION-docker.pkg.dev/$PROJECT_ID/apps/orders-api:v1\ngcloud run deploy orders-api --image $IMAGE \\\n  --region $REGION --no-traffic --tag canary \\\n  --allow-unauthenticated\nbash traffic-split.sh canary 10',
-        expectedOutput:
-          'Service [orders-api] revision [orders-api-00002-kaf] has been deployed and is serving 0 percent of traffic.\nSending 10% of traffic to tag \'canary\'...\nCurrent split:\nREVISION              TRAFFIC  TAG\norders-api-00001-bez  90%\norders-api-00002-kaf  10%      canary',
-        thinkQuestion:
-          'If the canary starts throwing 5xx errors at 10%, what is the fastest way to protect the other 90% of users: redeploy, delete, or shift traffic?',
-        thinkAnswer:
-          'Shift traffic. Routing 100% back to the stable revision is an instant config change, while redeploying or deleting is slower and riskier.',
-        checks: [
-          'A new revision exists with the "canary" tag',
-          'traffic-split.sh printed a 90 / 10 split',
-          'The canary URL returns HTTP 200 on /healthz',
+        "id": "cr-2",
+        "title": "Containerize the service and build the image",
+        "instructions": "Download both files into the service folder, then submit the build from the service root:\n- `Dockerfile` uses a multi-stage build, so the final image stays small and cold starts stay fast\n- `cloudbuild.yaml` builds the image and pushes `orders-api:v1` to Artifact Registry",
+        "code": "gcloud builds submit --config cloudbuild.yaml \\\n  --substitutions=_TAG=v1 .",
+        "expectedOutput": "DONE\nID: 7c1e2f4a-3b9d-4d0e-9a51-0c8f6e2b7d11\nDURATION: 1M12S\nIMAGES: us-central1-docker.pkg.dev/my-project/apps/orders-api:v1\nSTATUS: SUCCESS",
+        "thinkQuestion": "Look at the two `FROM` lines in the `Dockerfile`. Why would the second stage copy `node_modules` from the first instead of running `npm ci` again?",
+        "thinkAnswer": "Copying the already-installed `node_modules` reuses the first stage's work and leaves build-only tooling behind, so the final image stays small and builds stay fast.",
+        "checks": [
+          "Dockerfile and cloudbuild.yaml are in the service root",
+          "The build finished with STATUS: SUCCESS",
+          "orders-api:v1 appears in Artifact Registry"
         ],
-        files: [
+        "files": [
           {
-            name: 'traffic-split.sh',
-            content:
-              '#!/usr/bin/env bash\n# Usage: bash traffic-split.sh <revision-tag> [percent]\nset -euo pipefail\n\nSERVICE="${SERVICE:-orders-api}"\nREGION="${REGION:-us-central1}"\nTAG="${1:?usage: traffic-split.sh <revision-tag> [percent]}"\nPERCENT="${2:-10}"\n\nif [ "$PERCENT" -lt 0 ] || [ "$PERCENT" -gt 100 ]; then\n  echo "percent must be between 0 and 100" >&2\n  exit 1\nfi\n\necho "Sending ${PERCENT}% of traffic to tag \'${TAG}\'..."\ngcloud run services update-traffic "$SERVICE" \\\n  --region "$REGION" \\\n  --to-tags "${TAG}=${PERCENT}"\n\necho "Current split:"\ngcloud run services describe "$SERVICE" --region "$REGION" \\\n  --format="table(status.traffic.revisionName, status.traffic.percent, status.traffic.tag)"\n',
+            "name": "Dockerfile",
+            "content": "# syntax=docker/dockerfile:1\n# ---- Stage 1: install production dependencies ----\nFROM node:20-slim AS deps\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev\n\n# ---- Stage 2: small runtime image ----\nFROM node:20-slim\nENV NODE_ENV=production\nENV PORT=8080\nWORKDIR /app\nCOPY --from=deps /app/node_modules ./node_modules\nCOPY . .\n\n# Cloud Run injects $PORT; the app must listen on 0.0.0.0:$PORT\nEXPOSE 8080\nUSER node\nCMD [\"node\", \"server.js\"]\n"
           },
+          {
+            "name": "cloudbuild.yaml",
+            "content": "# Builds and pushes orders-api to Artifact Registry\nsteps:\n  - name: gcr.io/cloud-builders/docker\n    args:\n      - build\n      - -t\n      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/orders-api:${_TAG}\n      - .\n  - name: gcr.io/cloud-builders/docker\n    args:\n      - push\n      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/orders-api:${_TAG}\n\nsubstitutions:\n  _REGION: us-central1\n  _REPO: apps\n  _TAG: v1\n\nimages:\n  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/orders-api:${_TAG}\n\noptions:\n  logging: CLOUD_LOGGING_ONLY\n"
+          }
         ],
+        "concepts": [
+          {
+            "term": "multi-stage build",
+            "what": "A Dockerfile pattern that builds in one stage and copies only the needed output into a clean final stage.",
+            "whyHere": "Dependencies are installed once, and the shipped image leaves build-only tools behind.",
+            "trap": "Copying the whole build stage into the final image throws the size savings away."
+          },
+          {
+            "term": "cold starts",
+            "what": "The delay when Cloud Run starts a new container instance to serve a request.",
+            "whyHere": "A smaller image pulls and starts faster, which shortens the first-request delay.",
+            "trap": "Setting minimum instances hides cold starts but costs money while idle."
+          }
+        ]
       },
       {
-        id: 'cr-4',
-        title: 'Verify, promote, and clean up',
-        instructions:
-          'Watch the error rate on the `canary` revision for a few minutes. If it matches the baseline, promote it with `--to-latest`. Then clean up so nothing keeps billing:\n- Delete the `orders-api` service\n- Delete the `apps` repository',
-        code:
-          'gcloud run services update-traffic orders-api \\\n  --region $REGION --to-latest\n\n# clean up\ngcloud run services delete orders-api --region $REGION --quiet\ngcloud artifacts repositories delete apps --location $REGION --quiet',
-        expectedOutput:
-          'Traffic: 100% orders-api-00002-kaf\nDeleted service [orders-api].\nDeleted repository [apps].',
-        thinkQuestion:
-          'What two numbers would you compare between the canary and the stable revision before deciding to promote?',
-        thinkAnswer:
-          'Compare the error rate (5xx responses) and the latency (for example p95) of the canary against the stable revision under similar traffic.',
-        checks: [
-          'Canary error rate matched the stable revision',
-          '100% of traffic now points at the new revision',
-          'Service and repository are deleted',
+        "id": "cr-3",
+        "title": "Deploy and canary-split the traffic",
+        "instructions": "Deploy the image as a new revision that gets no traffic, then run a canary rollout:\n- Deploy with `--no-traffic --tag canary` so the revision gets its own test URL\n- Run `traffic-split.sh` to send 10% of requests to the `canary` tag\n- The remaining 90% stays on the stable revision",
+        "code": "IMAGE=$REGION-docker.pkg.dev/$PROJECT_ID/apps/orders-api:v1\ngcloud run deploy orders-api --image $IMAGE \\\n  --region $REGION --no-traffic --tag canary \\\n  --allow-unauthenticated\nbash traffic-split.sh canary 10",
+        "expectedOutput": "Service [orders-api] revision [orders-api-00002-kaf] has been deployed and is serving 0 percent of traffic.\nSending 10% of traffic to tag 'canary'...\nCurrent split:\nREVISION              TRAFFIC  TAG\norders-api-00001-bez  90%\norders-api-00002-kaf  10%      canary",
+        "thinkQuestion": "If the canary starts throwing 5xx errors at 10%, what is the fastest way to protect the other 90% of users: redeploy, delete, or shift traffic?",
+        "thinkAnswer": "Shift traffic. Routing 100% back to the stable revision is an instant config change, while redeploying or deleting is slower and riskier.",
+        "checks": [
+          "A new revision exists with the \"canary\" tag",
+          "traffic-split.sh printed a 90 / 10 split",
+          "The canary URL returns HTTP 200 on /healthz"
         ],
-        files: [],
+        "files": [
+          {
+            "name": "traffic-split.sh",
+            "content": "#!/usr/bin/env bash\n# Usage: bash traffic-split.sh <revision-tag> [percent]\nset -euo pipefail\n\nSERVICE=\"${SERVICE:-orders-api}\"\nREGION=\"${REGION:-us-central1}\"\nTAG=\"${1:?usage: traffic-split.sh <revision-tag> [percent]}\"\nPERCENT=\"${2:-10}\"\n\nif [ \"$PERCENT\" -lt 0 ] || [ \"$PERCENT\" -gt 100 ]; then\n  echo \"percent must be between 0 and 100\" >&2\n  exit 1\nfi\n\necho \"Sending ${PERCENT}% of traffic to tag '${TAG}'...\"\ngcloud run services update-traffic \"$SERVICE\" \\\n  --region \"$REGION\" \\\n  --to-tags \"${TAG}=${PERCENT}\"\n\necho \"Current split:\"\ngcloud run services describe \"$SERVICE\" --region \"$REGION\" \\\n  --format=\"table(status.traffic.revisionName, status.traffic.percent, status.traffic.tag)\"\n"
+          }
+        ],
+        "concepts": [
+          {
+            "term": "revision",
+            "what": "An immutable snapshot of your service's code and configuration that Cloud Run creates on every deploy.",
+            "whyHere": "Keeping old revisions lets you shift traffic back instantly without redeploying.",
+            "trap": "Editing a service always creates a new revision, so old settings are not changed in place."
+          },
+          {
+            "term": "canary",
+            "what": "A release strategy that sends a small share of real traffic to the new version first.",
+            "whyHere": "Sending 10% of requests limits the blast radius if the new revision is faulty.",
+            "trap": "A canary only protects you if you actually watch its error rate before promoting it."
+          }
+        ]
       },
+      {
+        "id": "cr-4",
+        "title": "Verify, promote, and clean up",
+        "instructions": "Watch the error rate on the `canary` revision for a few minutes. If it matches the baseline, promote it with `--to-latest`. Then clean up so nothing keeps billing:\n- Delete the `orders-api` service\n- Delete the `apps` repository",
+        "code": "gcloud run services update-traffic orders-api \\\n  --region $REGION --to-latest\n\n# clean up\ngcloud run services delete orders-api --region $REGION --quiet\ngcloud artifacts repositories delete apps --location $REGION --quiet",
+        "expectedOutput": "Traffic: 100% orders-api-00002-kaf\nDeleted service [orders-api].\nDeleted repository [apps].",
+        "thinkQuestion": "What two numbers would you compare between the canary and the stable revision before deciding to promote?",
+        "thinkAnswer": "Compare the error rate (5xx responses) and the latency (for example p95) of the canary against the stable revision under similar traffic.",
+        "checks": [
+          "Canary error rate matched the stable revision",
+          "100% of traffic now points at the new revision",
+          "Service and repository are deleted"
+        ],
+        "files": [],
+        "concepts": [
+          {
+            "term": "error rate",
+            "what": "The share of requests that fail, usually counted as 5xx responses.",
+            "whyHere": "It is the clearest signal that the canary behaves worse than the stable revision.",
+            "trap": "Judging by a handful of requests is noisy, so wait for enough traffic."
+          },
+          {
+            "term": "baseline",
+            "what": "The normal level of a metric measured on the stable version.",
+            "whyHere": "You can only call the canary healthy by comparing it with the stable revision at the same time.",
+            "trap": "Comparing against last week's numbers misses changes in traffic mix."
+          }
+        ]
+      }
     ],
-    quiz: [
+    "quiz": [
       {
-        q: 'You send 5% of traffic to a new revision and its 5xx rate is 3% while the stable revision sits at 0.1%. What is the best next action?',
-        options: [
-          'Wait 24 hours to see whether the error rate settles',
-          'Shift traffic back to the stable revision, then investigate the canary logs',
-          'Promote the canary to 100% so errors are spread evenly',
-          'Delete the whole service and redeploy from scratch',
+        "q": "You send 5% of traffic to a new revision and its 5xx rate is 3% while the stable revision sits at 0.1%. What is the best next action?",
+        "options": [
+          "Wait 24 hours to see whether the error rate settles",
+          "Shift traffic back to the stable revision, then investigate the canary logs",
+          "Promote the canary to 100% so errors are spread evenly",
+          "Delete the whole service and redeploy from scratch"
         ],
-        answer: 1,
-        explain:
-          'Traffic splitting makes rollback an instant routing change. Send users back to the known-good revision first, then debug the canary without user impact.',
+        "answer": 1,
+        "explain": "Traffic splitting makes rollback an instant routing change. Send users back to the known-good revision first, then debug the canary without user impact."
       },
       {
-        q: 'Your container runs fine locally, but Cloud Run reports "container failed to start and listen on the port defined by PORT". What is the most likely cause?',
-        options: [
-          'The image is larger than 100 MB',
-          'The service account is missing the Owner role',
-          'The app listens on a hardcoded port or on localhost instead of 0.0.0.0:$PORT',
-          'The region does not support Node.js',
+        "q": "Your container runs fine locally, but Cloud Run reports \"container failed to start and listen on the port defined by PORT\". What is the most likely cause?",
+        "options": [
+          "The image is larger than 100 MB",
+          "The service account is missing the Owner role",
+          "The app listens on a hardcoded port or on localhost instead of 0.0.0.0:$PORT",
+          "The region does not support Node.js"
         ],
-        answer: 2,
-        explain:
-          'Cloud Run injects the PORT environment variable and probes it from outside the container, so the process must bind to 0.0.0.0 on that port.',
+        "answer": 2,
+        "explain": "Cloud Run injects the PORT environment variable and probes it from outside the container, so the process must bind to 0.0.0.0 on that port."
       },
       {
-        q: 'Why does the Dockerfile in this lab use a multi-stage build?',
-        options: [
-          'To keep build tools out of the final image, giving a smaller image and faster cold starts',
-          'Cloud Run refuses single-stage Dockerfiles',
-          'To run two containers in the same revision',
-          'To avoid needing an Artifact Registry repository',
+        "q": "Why does the Dockerfile in this lab use a multi-stage build?",
+        "options": [
+          "To keep build tools out of the final image, giving a smaller image and faster cold starts",
+          "Cloud Run refuses single-stage Dockerfiles",
+          "To run two containers in the same revision",
+          "To avoid needing an Artifact Registry repository"
         ],
-        answer: 0,
-        explain:
-          'Only the runtime stage ships. Smaller images pull faster, which directly improves cold-start latency and shrinks the attack surface.',
-      },
-    ],
+        "answer": 0,
+        "explain": "Only the runtime stage ships. Smaller images pull faster, which directly improves cold-start latency and shrinks the attack surface."
+      }
+    ]
   },
   {
-    id: 'lab-latency',
-    icon: 'activity',
-    title: 'Debug a High-Latency API & Database Bottleneck',
-    hook:
-      'Checkout p95 jumped from 280 ms to 2.4 s after last week\'s release and support tickets are piling up. Trace the slow requests to the database, fix the query, and prove the fix with numbers.',
-    difficulty: 'Advanced',
-    time: '45 min',
-    filesBase: 'https://labs.kraftlab.dev/latency',
-    vars: [
-      { name: 'DATABASE_URL', bornIn: 'Step 2', whereToFind: 'Your lab handout, or the Cloud SQL / database connection details page', usedIn: 'Step 2', ifWrong: 'psql reports "connection refused" or "password authentication failed", so the index is never created' },
-      { name: 'API_URL', bornIn: 'Step 3', whereToFind: 'The base URL of the API under test (no trailing slash), from your lab handout', usedIn: 'Step 3', ifWrong: 'The load test returns 404s or connection errors and the p95 numbers are meaningless' },
-    ],
-    steps: [
+    "id": "lab-latency",
+    "icon": "activity",
+    "title": "Debug a High-Latency API & Database Bottleneck",
+    "hook": "Checkout p95 jumped from 280 ms to 2.4 s after last week's release and support tickets are piling up. Trace the slow requests to the database, fix the query, and prove the fix with numbers.",
+    "difficulty": "Advanced",
+    "time": "45 min",
+    "filesBase": "https://labs.kraftlab.dev/latency",
+    "vars": [
       {
-        id: 'lat-1',
-        title: 'Find the slowest route in the logs',
-        instructions:
-          'Download `sample-logs.json` and rank requests by latency:\n- Keep requests slower than `1000` ms\n- Compare `latency_ms` with `db_ms` to see where the time goes\n- Note which `route` is slowest',
-        code:
-          "jq -r '.[] | select(.latency_ms > 1000) | [.route, .latency_ms, .db_ms] | @tsv' sample-logs.json \\\n  | sort -k2 -nr | head",
-        expectedOutput:
-          'GET /orders\t2487\t2431\nGET /orders\t2398\t2340\nGET /orders\t2310\t2254\nGET /orders\t2276\t2219',
-        thinkQuestion:
-          'If latency_ms is 2,300 and db_ms is 2,250, is the problem in your application code, the network, or the database?',
-        thinkAnswer:
-          'The database. About 98% of the request time is spent in the query, so tuning application code or the network would barely help.',
-        checks: [
-          'I listed every request slower than 1 second',
-          'I identified the route with the highest latency',
-          'I confirmed most of that time is spent in the database',
+        "name": "DATABASE_URL",
+        "bornIn": "Step 2",
+        "whereToFind": "Your lab handout, or the Cloud SQL / database connection details page",
+        "usedIn": "Step 2",
+        "ifWrong": "psql reports \"connection refused\" or \"password authentication failed\", so the index is never created"
+      },
+      {
+        "name": "API_URL",
+        "bornIn": "Step 3",
+        "whereToFind": "The base URL of the API under test (no trailing slash), from your lab handout",
+        "usedIn": "Step 3",
+        "ifWrong": "The load test returns 404s or connection errors and the p95 numbers are meaningless"
+      }
+    ],
+    "steps": [
+      {
+        "id": "lat-1",
+        "title": "Find the slowest route in the logs",
+        "instructions": "Download `sample-logs.json` and look for the slowest requests, the tail latency your users feel:\n- Keep requests slower than `1000` ms\n- Compare `latency_ms` with `db_ms` to see where the time goes\n- Note which `route` is slowest",
+        "code": "jq -r '.[] | select(.latency_ms > 1000) | [.route, .latency_ms, .db_ms] | @tsv' sample-logs.json \\\n  | sort -k2 -nr | head",
+        "expectedOutput": "GET /orders\t2487\t2431\nGET /orders\t2398\t2340\nGET /orders\t2310\t2254\nGET /orders\t2276\t2219",
+        "thinkQuestion": "If latency_ms is 2,300 and db_ms is 2,250, is the problem in your application code, the network, or the database?",
+        "thinkAnswer": "The database. About 98% of the request time is spent in the query, so tuning application code or the network would barely help.",
+        "checks": [
+          "I listed every request slower than 1 second",
+          "I identified the route with the highest latency",
+          "I confirmed most of that time is spent in the database"
         ],
-        files: [
+        "files": [
           {
-            name: 'sample-logs.json',
-            content:
-              '[\n  { "ts": "2026-03-02T10:14:03Z", "route": "GET /orders", "latency_ms": 2310, "db_ms": 2254, "rows_scanned": 4180220, "customer_id": 4821 },\n  { "ts": "2026-03-02T10:14:05Z", "route": "GET /orders", "latency_ms": 2487, "db_ms": 2431, "rows_scanned": 4180220, "customer_id": 1190 },\n  { "ts": "2026-03-02T10:14:06Z", "route": "GET /products", "latency_ms": 94, "db_ms": 41, "rows_scanned": 120, "customer_id": null },\n  { "ts": "2026-03-02T10:14:09Z", "route": "POST /cart", "latency_ms": 143, "db_ms": 62, "rows_scanned": 18, "customer_id": 7710 },\n  { "ts": "2026-03-02T10:14:11Z", "route": "GET /orders", "latency_ms": 2398, "db_ms": 2340, "rows_scanned": 4180220, "customer_id": 3302 },\n  { "ts": "2026-03-02T10:14:14Z", "route": "GET /health", "latency_ms": 4, "db_ms": 0, "rows_scanned": 0, "customer_id": null },\n  { "ts": "2026-03-02T10:14:17Z", "route": "GET /orders", "latency_ms": 2276, "db_ms": 2219, "rows_scanned": 4180220, "customer_id": 905 },\n  { "ts": "2026-03-02T10:14:20Z", "route": "POST /checkout", "latency_ms": 311, "db_ms": 188, "rows_scanned": 54, "customer_id": 4821 }\n]\n',
-          },
+            "name": "sample-logs.json",
+            "content": "[\n  { \"ts\": \"2026-03-02T10:14:03Z\", \"route\": \"GET /orders\", \"latency_ms\": 2310, \"db_ms\": 2254, \"rows_scanned\": 4180220, \"customer_id\": 4821 },\n  { \"ts\": \"2026-03-02T10:14:05Z\", \"route\": \"GET /orders\", \"latency_ms\": 2487, \"db_ms\": 2431, \"rows_scanned\": 4180220, \"customer_id\": 1190 },\n  { \"ts\": \"2026-03-02T10:14:06Z\", \"route\": \"GET /products\", \"latency_ms\": 94, \"db_ms\": 41, \"rows_scanned\": 120, \"customer_id\": null },\n  { \"ts\": \"2026-03-02T10:14:09Z\", \"route\": \"POST /cart\", \"latency_ms\": 143, \"db_ms\": 62, \"rows_scanned\": 18, \"customer_id\": 7710 },\n  { \"ts\": \"2026-03-02T10:14:11Z\", \"route\": \"GET /orders\", \"latency_ms\": 2398, \"db_ms\": 2340, \"rows_scanned\": 4180220, \"customer_id\": 3302 },\n  { \"ts\": \"2026-03-02T10:14:14Z\", \"route\": \"GET /health\", \"latency_ms\": 4, \"db_ms\": 0, \"rows_scanned\": 0, \"customer_id\": null },\n  { \"ts\": \"2026-03-02T10:14:17Z\", \"route\": \"GET /orders\", \"latency_ms\": 2276, \"db_ms\": 2219, \"rows_scanned\": 4180220, \"customer_id\": 905 },\n  { \"ts\": \"2026-03-02T10:14:20Z\", \"route\": \"POST /checkout\", \"latency_ms\": 311, \"db_ms\": 188, \"rows_scanned\": 54, \"customer_id\": 4821 }\n]\n"
+          }
         ],
-      },
-      {
-        id: 'lat-2',
-        title: 'Explain the query and add the missing index',
-        instructions:
-          'Run `EXPLAIN ANALYZE` on the slow query to confirm a sequential scan, then apply `query-fix.sql`:\n- Build the index with `CREATE INDEX CONCURRENTLY` so writes are not blocked\n- Run `ANALYZE orders` to refresh planner statistics\n- Re-run `EXPLAIN` and look for an `Index Scan`',
-        code: 'psql "$DATABASE_URL" -f query-fix.sql',
-        expectedOutput:
-          'Limit  (cost=0.43..61.20 rows=20) (actual time=0.041..0.088 rows=20 loops=1)\n  ->  Index Scan using idx_orders_customer_created on orders\n        Index Cond: (customer_id = 4821)\nPlanning Time: 0.214 ms\nExecution Time: 0.121 ms\nCREATE INDEX',
-        thinkQuestion:
-          'The query filters on `customer_id` and sorts by `created_at`. Which column order in a composite index lets Postgres do both without a separate sort?',
-        thinkAnswer:
-          'Put `customer_id` first (equality filter) and `created_at DESC` second. Postgres can then jump to one customer\'s rows already sorted and stop after the `LIMIT`, with no separate sort.',
-        checks: [
-          'EXPLAIN showed a Seq Scan on orders before the fix',
-          'The new index was created without errors',
-          'EXPLAIN now shows an Index Scan using idx_orders_customer_created',
-        ],
-        files: [
+        "concepts": [
           {
-            name: 'query-fix.sql',
-            content:
-              "-- 1. Reproduce: expect a Seq Scan on ~4M rows\nEXPLAIN (ANALYZE, BUFFERS)\nSELECT id, status, total_cents, created_at\nFROM orders\nWHERE customer_id = 4821\nORDER BY created_at DESC\nLIMIT 20;\n\n-- 2. Fix: composite index matching the filter + sort\n-- CONCURRENTLY avoids locking writes on a busy table\nCREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_customer_created\n  ON orders (customer_id, created_at DESC);\n\n-- 3. Refresh planner statistics\nANALYZE orders;\n\n-- 4. Re-check: expect an Index Scan and a few milliseconds\nEXPLAIN (ANALYZE, BUFFERS)\nSELECT id, status, total_cents, created_at\nFROM orders\nWHERE customer_id = 4821\nORDER BY created_at DESC\nLIMIT 20;\n",
+            "term": "tail latency",
+            "what": "The response time of the slowest few percent of requests, rather than the typical one.",
+            "whyHere": "A route can look fine on average while a slice of users waits seconds.",
+            "trap": "Averages hide the tail, so always read percentiles."
+          }
+        ]
+      },
+      {
+        "id": "lat-2",
+        "title": "Explain the query and add the missing index",
+        "instructions": "Run `EXPLAIN ANALYZE` on the slow query to confirm a Seq Scan (sequential scan), then apply `query-fix.sql`:\n- Build the index concurrently so writes are not blocked (`CREATE INDEX CONCURRENTLY`)\n- Run `ANALYZE orders` to refresh planner statistics\n- Re-run `EXPLAIN` and look for an `Index Scan`",
+        "code": "psql \"$DATABASE_URL\" -f query-fix.sql",
+        "expectedOutput": "Limit  (cost=0.43..61.20 rows=20) (actual time=0.041..0.088 rows=20 loops=1)\n  ->  Index Scan using idx_orders_customer_created on orders\n        Index Cond: (customer_id = 4821)\nPlanning Time: 0.214 ms\nExecution Time: 0.121 ms\nCREATE INDEX",
+        "thinkQuestion": "The query filters on `customer_id` and sorts by `created_at`. Which column order in a composite index lets Postgres do both without a separate sort?",
+        "thinkAnswer": "Put `customer_id` first (equality filter) and `created_at DESC` second. Postgres can then jump to one customer's rows already sorted and stop after the `LIMIT`, with no separate sort.",
+        "checks": [
+          "EXPLAIN showed a Seq Scan on orders before the fix",
+          "The new index was created without errors",
+          "EXPLAIN now shows an Index Scan using idx_orders_customer_created"
+        ],
+        "files": [
+          {
+            "name": "query-fix.sql",
+            "content": "-- 1. Reproduce: expect a Seq Scan on ~4M rows\nEXPLAIN (ANALYZE, BUFFERS)\nSELECT id, status, total_cents, created_at\nFROM orders\nWHERE customer_id = 4821\nORDER BY created_at DESC\nLIMIT 20;\n\n-- 2. Fix: composite index matching the filter + sort\n-- CONCURRENTLY avoids locking writes on a busy table\nCREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_customer_created\n  ON orders (customer_id, created_at DESC);\n\n-- 3. Refresh planner statistics\nANALYZE orders;\n\n-- 4. Re-check: expect an Index Scan and a few milliseconds\nEXPLAIN (ANALYZE, BUFFERS)\nSELECT id, status, total_cents, created_at\nFROM orders\nWHERE customer_id = 4821\nORDER BY created_at DESC\nLIMIT 20;\n"
+          }
+        ],
+        "concepts": [
+          {
+            "term": "Seq Scan",
+            "what": "A query plan step that reads every row of the table to find matches.",
+            "whyHere": "On millions of orders rows, scanning everything for one customer is the root cause of the delay.",
+            "trap": "A Seq Scan on a tiny table is fine, so only worry when row counts are large."
           },
-        ],
+          {
+            "term": "CONCURRENTLY",
+            "what": "A Postgres option that builds an index without blocking writes to the table.",
+            "whyHere": "Checkout keeps inserting orders while the index builds on the live table.",
+            "trap": "It is slower and cannot run inside a transaction, and a failed build leaves an invalid index to drop."
+          },
+          {
+            "term": "planner statistics",
+            "what": "Table size and value-distribution data Postgres uses to choose a query plan.",
+            "whyHere": "After a new index, fresh statistics help the planner actually pick it.",
+            "trap": "Stale statistics can make the planner ignore a perfectly good index."
+          }
+        ]
       },
       {
-        id: 'lat-3',
-        title: 'Prove the fix under load',
-        instructions:
-          'One fast request proves nothing. Replay realistic traffic with `hey` and compare p95 latency before and after the index:\n- Use `-z 30s` for a 30 second run\n- Use `-c 25` for 25 concurrent users\n- Compare the `95%` line with your earlier baseline',
-        code:
-          'hey -z 30s -c 25 "$API_URL/orders?customer_id=4821" | grep -E "95%|Requests/sec"',
-        expectedOutput:
-          '  95% in 0.0412 secs\n  Requests/sec:\t1184.3012',
-        thinkQuestion:
-          'Why is p95 a better health signal for users than the average response time?',
-        thinkAnswer:
-          'Averages hide slow outliers. p95 shows the latency the slowest 5% of users actually experience, which is where incidents like this show up first.',
-        checks: [
-          'p95 dropped well below the 2.4 s baseline',
-          'No increase in error responses during the test',
-          'I recorded before and after numbers for the incident report',
+        "id": "lat-3",
+        "title": "Prove the fix under load",
+        "instructions": "One fast request proves nothing. Replay realistic traffic with `hey` and compare p95 latency before and after the index:\n- Use `-z 30s` for a 30 second run\n- Use `-c 25` for 25 concurrent users\n- Compare the `95%` line with your earlier baseline",
+        "code": "hey -z 30s -c 25 \"$API_URL/orders?customer_id=4821\" | grep -E \"95%|Requests/sec\"",
+        "expectedOutput": "  95% in 0.0412 secs\n  Requests/sec:\t1184.3012",
+        "thinkQuestion": "Why is p95 a better health signal for users than the average response time?",
+        "thinkAnswer": "Averages hide slow outliers. p95 shows the latency the slowest 5% of users actually experience, which is where incidents like this show up first.",
+        "checks": [
+          "p95 dropped well below the 2.4 s baseline",
+          "No increase in error responses during the test",
+          "I recorded before and after numbers for the incident report"
         ],
-        files: [],
-      },
+        "files": [],
+        "concepts": [
+          {
+            "term": "p95",
+            "what": "The latency that 95% of requests beat, so only the slowest 5% are slower.",
+            "whyHere": "It shows what your slow-but-real users experience, which is where this incident hurt.",
+            "trap": "Reading p95 from too few requests gives an unreliable number."
+          },
+          {
+            "term": "baseline",
+            "what": "The measurement taken before a change, used as the comparison point.",
+            "whyHere": "Without the pre-fix numbers you cannot prove the index helped.",
+            "trap": "Comparing runs with different load levels makes the result meaningless."
+          }
+        ]
+      }
     ],
-    quiz: [
+    "quiz": [
       {
-        q: 'EXPLAIN shows a Seq Scan over 4M rows of "orders" for a query filtering on customer_id. What is the most effective first fix?',
-        options: [
-          'Double the database instance size',
-          'Add an application-level cache for every request',
-          'Create an index on (customer_id, created_at)',
-          'Increase the API connection timeout',
+        "q": "EXPLAIN shows a Seq Scan over 4M rows of \"orders\" for a query filtering on customer_id. What is the most effective first fix?",
+        "options": [
+          "Double the database instance size",
+          "Add an application-level cache for every request",
+          "Create an index on (customer_id, created_at)",
+          "Increase the API connection timeout"
         ],
-        answer: 2,
-        explain:
-          'The planner scans everything because no index matches the filter. A composite index lets it jump to one customer\'s rows already sorted by date.',
+        "answer": 2,
+        "explain": "The planner scans everything because no index matches the filter. A composite index lets it jump to one customer's rows already sorted by date."
       },
       {
-        q: 'You must add that index to a production table that takes constant writes. Which statement is safest?',
-        options: [
-          'CREATE INDEX during the lunch rush',
-          'CREATE INDEX CONCURRENTLY',
-          'DROP TABLE orders and recreate it with the index',
-          'ALTER TABLE orders SET UNLOGGED',
+        "q": "You must add that index to a production table that takes constant writes. Which statement is safest?",
+        "options": [
+          "CREATE INDEX during the lunch rush",
+          "CREATE INDEX CONCURRENTLY",
+          "DROP TABLE orders and recreate it with the index",
+          "ALTER TABLE orders SET UNLOGGED"
         ],
-        answer: 1,
-        explain:
-          'CONCURRENTLY builds the index without taking a lock that blocks inserts and updates. It is slower, but safe for live traffic.',
+        "answer": 1,
+        "explain": "CONCURRENTLY builds the index without taking a lock that blocks inserts and updates. It is slower, but safe for live traffic."
       },
       {
-        q: 'After the fix, one test request returns in 40 ms. How should you confirm the incident is resolved?',
-        options: [
-          'Close the ticket, since 40 ms is clearly fast',
-          'Check only the average latency across the last minute',
-          'Compare p95 before and after under the same load test and watch production dashboards',
-          'Restart the API so old connections are cleared',
+        "q": "After the fix, one test request returns in 40 ms. How should you confirm the incident is resolved?",
+        "options": [
+          "Close the ticket, since 40 ms is clearly fast",
+          "Check only the average latency across the last minute",
+          "Compare p95 before and after under the same load test and watch production dashboards",
+          "Restart the API so old connections are cleared"
         ],
-        answer: 2,
-        explain:
-          'A single request can be a lucky cache hit. Compare tail latency under equivalent load, then confirm on real production metrics.',
-      },
-    ],
+        "answer": 2,
+        "explain": "A single request can be a lucky cache hit. Compare tail latency under equivalent load, then confirm on real production metrics."
+      }
+    ]
   },
   {
     "id": "lab-eventarc",
@@ -324,7 +406,7 @@ export const SAMPLE_LABS = [
       {
         "id": "ev-1",
         "title": "Enable APIs and create the input and output buckets",
-        "instructions": "Turn on the services this pipeline uses, then create two Cloud Storage buckets:\n- `$UPLOAD_BUCKET` receives user uploads and will trigger the pipeline\n- `$PROCESSED_BUCKET` stores thumbnails and label files\nBoth buckets use the same `$REGION`, which Eventarc requires for Storage triggers.",
+        "instructions": "Turn on the services this pipeline uses, then create two Cloud Storage buckets:\n- `$UPLOAD_BUCKET` receives user uploads and will trigger the pipeline\n- `$PROCESSED_BUCKET` stores thumbnails and label files\nBoth buckets use the same `$REGION`, which Eventarc requires for Storage triggers, and keeping input and output apart prevents an event loop.",
         "code": "gcloud services enable run.googleapis.com eventarc.googleapis.com \\\n  storage.googleapis.com artifactregistry.googleapis.com \\\n  cloudbuild.googleapis.com vision.googleapis.com\nexport UPLOAD_BUCKET=$PROJECT_ID-uploads\nexport PROCESSED_BUCKET=$PROJECT_ID-processed\ngcloud storage buckets create gs://$UPLOAD_BUCKET \\\n  --location=$REGION --uniform-bucket-level-access\ngcloud storage buckets create gs://$PROCESSED_BUCKET \\\n  --location=$REGION --uniform-bucket-level-access",
         "expectedOutput": "Operation \"operations/acf.p2-5521-7b1c\" finished successfully.\nCreating gs://my-project-uploads/...\nCreating gs://my-project-processed/...",
         "thinkQuestion": "Why use two separate buckets for input and output instead of writing thumbnails back into the upload bucket?",
@@ -334,12 +416,26 @@ export const SAMPLE_LABS = [
           "Both buckets exist in the same region",
           "I can see both buckets with gcloud storage ls"
         ],
-        "files": []
+        "files": [],
+        "concepts": [
+          {
+            "term": "Eventarc",
+            "what": "A managed Google Cloud service that routes events from sources like Cloud Storage to targets like Cloud Run.",
+            "whyHere": "It will notify your service whenever a file lands in the upload bucket.",
+            "trap": "Storage triggers must be created in the same location as the bucket."
+          },
+          {
+            "term": "event loop",
+            "what": "A situation where a service's own output triggers the same event again, so it runs forever.",
+            "whyHere": "Writing thumbnails back to the upload bucket would re-trigger the pipeline on every thumbnail.",
+            "trap": "The loop is invisible at first and shows up as a surprising bill."
+          }
+        ]
       },
       {
         "id": "ev-2",
         "title": "Configure least-privilege IAM and a service account",
-        "instructions": "Create a dedicated identity for the processor instead of using the default compute account, then grant only what it needs:\n- `roles/storage.objectViewer` on the upload bucket to read images\n- `roles/storage.objectCreator` on the processed bucket to write results\n- `roles/eventarc.eventReceiver` so Eventarc can deliver events as this account\nAlso let the Cloud Storage service agent publish events with `roles/pubsub.publisher`.",
+        "instructions": "Create a dedicated identity for the processor instead of using the default compute account, then grant least privilege only:\n- `roles/storage.objectViewer` on the upload bucket to read images\n- `roles/storage.objectCreator` on the processed bucket to write results\n- `roles/eventarc.eventReceiver` so Eventarc can deliver events as this account\nAlso let the Cloud Storage service agent publish events with `roles/pubsub.publisher`.",
         "code": "gcloud iam service-accounts create image-processor \\\n  --display-name=\"Image processor\"\nexport SERVICE_ACCOUNT=image-processor@$PROJECT_ID.iam.gserviceaccount.com\ngcloud storage buckets add-iam-policy-binding gs://$UPLOAD_BUCKET \\\n  --member=serviceAccount:$SERVICE_ACCOUNT --role=roles/storage.objectViewer\ngcloud storage buckets add-iam-policy-binding gs://$PROCESSED_BUCKET \\\n  --member=serviceAccount:$SERVICE_ACCOUNT --role=roles/storage.objectCreator\ngcloud projects add-iam-policy-binding $PROJECT_ID \\\n  --member=serviceAccount:$SERVICE_ACCOUNT --role=roles/eventarc.eventReceiver\nGCS_AGENT=$(gcloud storage service-agent --project=$PROJECT_ID)\ngcloud projects add-iam-policy-binding $PROJECT_ID \\\n  --member=serviceAccount:$GCS_AGENT --role=roles/pubsub.publisher",
         "expectedOutput": "Created service account [image-processor].\nUpdated IAM policy for bucket [my-project-uploads].\nUpdated IAM policy for bucket [my-project-processed].\nUpdated IAM policy for project [my-project].",
         "thinkQuestion": "Why grant `roles/storage.objectCreator` on one bucket instead of `roles/storage.admin` on the whole project?",
@@ -349,12 +445,26 @@ export const SAMPLE_LABS = [
           "Viewer on uploads and creator on processed are bound",
           "The Cloud Storage service agent can publish to Pub/Sub"
         ],
-        "files": []
+        "files": [],
+        "concepts": [
+          {
+            "term": "least privilege",
+            "what": "Granting an identity only the permissions it needs, on only the resources it needs.",
+            "whyHere": "The processor reads one bucket and writes one bucket, so it gets exactly those roles.",
+            "trap": "Broad roles like Editor are convenient but turn any bug into a wider incident."
+          },
+          {
+            "term": "service agent",
+            "what": "A Google-managed service account that a Google service uses to act in your project.",
+            "whyHere": "The Cloud Storage service agent must be able to publish the upload events Eventarc consumes.",
+            "trap": "Skipping this binding makes events vanish silently, with no error in your service."
+          }
+        ]
       },
       {
         "id": "ev-3",
         "title": "Build the thumbnail and Vision processor service",
-        "instructions": "Download the three files into an empty folder, then build and push the image:\n- `main.py` receives the event, makes a 256px thumbnail and asks Cloud Vision for labels\n- `requirements.txt` pins the Python dependencies\n- `Dockerfile` packages the app and starts it with `gunicorn` on `$PORT`\nRead the guard comments in `main.py` before you build.",
+        "instructions": "Download the three files into an empty folder, then build and push the image:\n- `main.py` receives the event, makes a 256px thumbnail and asks Cloud Vision for labels\n- `requirements.txt` pins the Python dependencies\n- `Dockerfile` packages the app and starts it with `gunicorn` on `$PORT`\nRead the guard comments in `main.py` before you build: they keep the handler idempotent.",
         "code": "gcloud artifacts repositories create pipeline \\\n  --repository-format=docker --location=$REGION\ngcloud builds submit \\\n  --tag $REGION-docker.pkg.dev/$PROJECT_ID/pipeline/image-processor:v1 .",
         "expectedOutput": "DONE\nID: 5d0c8e21-90ab-4f4e-8b0d-3c7a1e6f2a44\nDURATION: 1M48S\nIMAGES: us-central1-docker.pkg.dev/my-project/pipeline/image-processor:v1\nSTATUS: SUCCESS",
         "thinkQuestion": "Why does `main.py` return HTTP 200 for non-image files instead of an error?",
@@ -377,12 +487,26 @@ export const SAMPLE_LABS = [
             "name": "Dockerfile",
             "content": "FROM python:3.12-slim\n\nENV PYTHONUNBUFFERED=1\nENV PORT=8080\nWORKDIR /app\n\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY main.py .\n\nUSER nobody\n# Cloud Run injects $PORT; one worker with threads keeps memory predictable\nCMD exec gunicorn --bind :$PORT --workers 1 --threads 8 --timeout 0 main:app\n"
           }
+        ],
+        "concepts": [
+          {
+            "term": "idempotent",
+            "what": "An operation that gives the same result no matter how many times it runs.",
+            "whyHere": "Events can arrive twice, so processing the same upload again must not cause harm.",
+            "trap": "Random output names or counters break idempotency."
+          },
+          {
+            "term": "Cloud Vision",
+            "what": "Google's image analysis API that returns labels, text and objects found in a picture.",
+            "whyHere": "The service uses it to tag each uploaded image with descriptive labels.",
+            "trap": "The API must be enabled in the project or calls fail with a permission error."
+          }
         ]
       },
       {
         "id": "ev-4",
         "title": "Deploy a private Cloud Run receiver",
-        "instructions": "Deploy the image so only authenticated callers can reach it:\n- `--no-allow-unauthenticated` blocks anonymous requests\n- `--service-account` runs the code as the least-privilege identity from Step 2\n- `--set-env-vars` passes the two bucket names to `main.py`\nThen allow only `$SERVICE_ACCOUNT` to invoke the service with `roles/run.invoker`.",
+        "instructions": "Deploy the image as a private service, so only authenticated callers can reach it:\n- `--no-allow-unauthenticated` blocks anonymous requests\n- `--service-account` runs the code as the least-privilege identity from Step 2\n- `--set-env-vars` passes the two bucket names to `main.py`\nThen grant the invoker role to `$SERVICE_ACCOUNT` with `roles/run.invoker`.",
         "code": "gcloud run deploy image-processor \\\n  --image $REGION-docker.pkg.dev/$PROJECT_ID/pipeline/image-processor:v1 \\\n  --region $REGION --no-allow-unauthenticated \\\n  --service-account $SERVICE_ACCOUNT \\\n  --set-env-vars UPLOAD_BUCKET=$UPLOAD_BUCKET,PROCESSED_BUCKET=$PROCESSED_BUCKET \\\n  --memory 512Mi\ngcloud run services add-iam-policy-binding image-processor \\\n  --region $REGION \\\n  --member=serviceAccount:$SERVICE_ACCOUNT --role=roles/run.invoker",
         "expectedOutput": "Service [image-processor] revision [image-processor-00001-kef] has been deployed and is serving 100 percent of traffic.\nService URL: https://image-processor-abc123-uc.a.run.app\nUpdated IAM policy for service [image-processor].",
         "thinkQuestion": "A browser request to the service URL returns `403 Forbidden`. Is the deployment broken?",
@@ -392,12 +516,26 @@ export const SAMPLE_LABS = [
           "Opening the URL in a browser returns 403",
           "The service account holds roles/run.invoker on the service"
         ],
-        "files": []
+        "files": [],
+        "concepts": [
+          {
+            "term": "private service",
+            "what": "A Cloud Run service that rejects requests that are not authenticated.",
+            "whyHere": "Only Eventarc should be able to call the image processor, not the public internet.",
+            "trap": "A browser getting 403 here is a sign it works, not that it is broken."
+          },
+          {
+            "term": "invoker role",
+            "what": "The IAM role `roles/run.invoker` that allows calling a Cloud Run service.",
+            "whyHere": "The trigger's service account needs it on this service or every delivery is refused.",
+            "trap": "Granting it to allUsers would make the service public again."
+          }
+        ]
       },
       {
         "id": "ev-5",
         "title": "Wire up the Eventarc Storage trigger",
-        "instructions": "Create a trigger that sends every finalized upload to the private service. Download `create-trigger.sh` and run it with your variables exported:\n- The event type is `google.cloud.storage.object.v1.finalized`\n- The bucket filter limits events to `$UPLOAD_BUCKET`\n- The trigger signs deliveries as `$SERVICE_ACCOUNT`",
+        "instructions": "Create an Eventarc trigger that sends every finalized upload to the private service. Download `create-trigger.sh` and run it with your variables exported:\n- The event type is `google.cloud.storage.object.v1.finalized`\n- The bucket filter limits events to `$UPLOAD_BUCKET`\n- The trigger signs deliveries as `$SERVICE_ACCOUNT`",
         "code": "export PROJECT_ID REGION UPLOAD_BUCKET SERVICE_ACCOUNT\nbash create-trigger.sh",
         "expectedOutput": "Creating trigger [image-upload-trigger] in project [my-project], location [us-central1]...done.\nTrigger status:\nNAME                  BUCKET              SERVICE\nimage-upload-trigger  my-project-uploads  image-processor",
         "thinkQuestion": "Why must the trigger's `--service-account` hold `roles/run.invoker` on the Cloud Run service?",
@@ -411,6 +549,20 @@ export const SAMPLE_LABS = [
           {
             "name": "create-trigger.sh",
             "content": "#!/usr/bin/env bash\n# Creates an Eventarc trigger: new object in the upload bucket -> private Cloud Run service.\nset -euo pipefail\n\n: \"${PROJECT_ID:?set PROJECT_ID}\"\n: \"${REGION:?set REGION}\"\n: \"${UPLOAD_BUCKET:?set UPLOAD_BUCKET}\"\n: \"${SERVICE_ACCOUNT:?set SERVICE_ACCOUNT}\"\n\n# Storage triggers must be created in the same location as the bucket.\ngcloud eventarc triggers create image-upload-trigger \\\n  --project=\"$PROJECT_ID\" \\\n  --location=\"$REGION\" \\\n  --destination-run-service=image-processor \\\n  --destination-run-region=\"$REGION\" \\\n  --destination-run-path=\"/\" \\\n  --event-filters=\"type=google.cloud.storage.object.v1.finalized\" \\\n  --event-filters=\"bucket=$UPLOAD_BUCKET\" \\\n  --service-account=\"$SERVICE_ACCOUNT\"\n\necho \"Trigger status:\"\ngcloud eventarc triggers list --location=\"$REGION\" \\\n  --format=\"table(name.basename(), eventFilters[0].value, destination.cloudRun.service)\"\n"
+          }
+        ],
+        "concepts": [
+          {
+            "term": "Eventarc trigger",
+            "what": "A rule that matches events by type and filters and delivers them to a destination.",
+            "whyHere": "It connects the upload bucket to your Cloud Run service.",
+            "trap": "A trigger in the wrong location never fires, and gives no obvious error."
+          },
+          {
+            "term": "finalized",
+            "what": "The Cloud Storage event emitted when an object upload completes successfully.",
+            "whyHere": "You want to process an image only once it is fully written.",
+            "trap": "Overwriting an object emits another finalized event, so updates re-trigger too."
           }
         ]
       },
@@ -431,6 +583,20 @@ export const SAMPLE_LABS = [
           {
             "name": "sample-event.json",
             "content": "{\n  \"specversion\": \"1.0\",\n  \"type\": \"google.cloud.storage.object.v1.finalized\",\n  \"source\": \"//storage.googleapis.com/projects/_/buckets/my-project-uploads\",\n  \"subject\": \"objects/cat.jpg\",\n  \"id\": \"9035174523185432\",\n  \"time\": \"2026-03-02T10:41:07.318Z\",\n  \"datacontenttype\": \"application/json\",\n  \"data\": {\n    \"bucket\": \"my-project-uploads\",\n    \"name\": \"cat.jpg\",\n    \"contentType\": \"image/jpeg\",\n    \"size\": \"184329\",\n    \"generation\": \"1772448067318213\",\n    \"storageClass\": \"STANDARD\",\n    \"timeCreated\": \"2026-03-02T10:41:07.318Z\"\n  }\n}\n"
+          }
+        ],
+        "concepts": [
+          {
+            "term": "Cloud Run logs",
+            "what": "The request and application log lines Cloud Run sends to Cloud Logging.",
+            "whyHere": "Each processed event writes one line, so it is your first stop when something is missing.",
+            "trap": "Logs can lag a few seconds, so wait before concluding nothing happened."
+          },
+          {
+            "term": "duplicate guard",
+            "what": "A check in the code that skips work already done for the same input.",
+            "whyHere": "It makes retried events harmless by skipping files with an existing thumbnail.",
+            "trap": "A guard that checks too early can skip work that only half finished."
           }
         ]
       }
@@ -541,7 +707,21 @@ export const SAMPLE_LABS = [
           "kubectl cluster-info prints a control plane URL",
           "I exported all lab variables in my shell"
         ],
-        "files": []
+        "files": [],
+        "concepts": [
+          {
+            "term": "Autopilot",
+            "what": "A GKE mode where Google manages nodes, scaling and security, and you pay per pod request.",
+            "whyHere": "The shop gets a production-grade cluster without anyone sizing or patching nodes.",
+            "trap": "Pods must declare resource requests, since billing and scheduling are based on them."
+          },
+          {
+            "term": "node pools",
+            "what": "Groups of identically configured machines that run your pods in a GKE Standard cluster.",
+            "whyHere": "Autopilot hides them, so there is nothing to size, upgrade or autoscale yourself.",
+            "trap": "Looking for nodes right after creation shows few or none, which is normal."
+          }
+        ]
       },
       {
         "id": "gke-2",
@@ -556,12 +736,26 @@ export const SAMPLE_LABS = [
           "The binding lists my namespace and KSA name",
           "I understand why no service account keys are used"
         ],
-        "files": []
+        "files": [],
+        "concepts": [
+          {
+            "term": "Workload Identity",
+            "what": "A GKE feature that lets a Kubernetes service account act as a Google service account without keys.",
+            "whyHere": "The backend pod can read one secret without any long-lived credential in the cluster.",
+            "trap": "The member string must match the namespace and service account name exactly, or access is denied."
+          },
+          {
+            "term": "impersonate",
+            "what": "To act with the permissions of another identity, after being allowed to.",
+            "whyHere": "The pod's Kubernetes identity borrows the Google service account's access.",
+            "trap": "Granting impersonation too widely lets other pods borrow the same access."
+          }
+        ]
       },
       {
         "id": "gke-3",
         "title": "Store app credentials in Secret Manager and create the namespace",
-        "instructions": "Keep the database password out of Git and out of Kubernetes manifests:\n- Create the secret `shop-db-password` and grant only `roles/secretmanager.secretAccessor` on that one secret\n- Download `namespace-rbac.yaml`, which defines the namespace, the annotated service account and a read-only role\n- Render the file with `envsubst` so your variables are filled in",
+        "instructions": "Keep the database password in Secret Manager, out of Git and out of Kubernetes manifests:\n- Create the secret `shop-db-password` and grant only `roles/secretmanager.secretAccessor` on that one secret\n- Download `namespace-rbac.yaml`, which defines the namespace, the annotated service account and a read-only RBAC role\n- Render the file with `envsubst` so your variables are filled in",
         "code": "printf 's3cr3t-demo-password' | gcloud secrets create shop-db-password \\\n  --data-file=- --replication-policy=automatic\ngcloud secrets add-iam-policy-binding shop-db-password \\\n  --member serviceAccount:$GSA_EMAIL \\\n  --role roles/secretmanager.secretAccessor\nenvsubst < namespace-rbac.yaml | kubectl apply -f -\nkubectl get serviceaccount $KSA_NAME -n $NAMESPACE",
         "expectedOutput": "Created version [1] of the secret [shop-db-password].\nUpdated IAM policy for secret [shop-db-password].\nnamespace/shop created\nserviceaccount/shop-backend-ksa created\nrole.rbac.authorization.k8s.io/app-config-reader created\nrolebinding.rbac.authorization.k8s.io/app-config-reader-binding created",
         "thinkQuestion": "Why store the database password in Secret Manager rather than in a Kubernetes `Secret` manifest committed with the app?",
@@ -576,12 +770,26 @@ export const SAMPLE_LABS = [
             "name": "namespace-rbac.yaml",
             "content": "# Applied with: envsubst < namespace-rbac.yaml | kubectl apply -f -\napiVersion: v1\nkind: Namespace\nmetadata:\n  name: ${NAMESPACE}\n  labels:\n    app.kubernetes.io/part-of: shop\n---\napiVersion: v1\nkind: ServiceAccount\nmetadata:\n  name: ${KSA_NAME}\n  namespace: ${NAMESPACE}\n  annotations:\n    # Links this Kubernetes service account to the Google service account\n    iam.gke.io/gcp-service-account: ${GSA_EMAIL}\n---\napiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: app-config-reader\n  namespace: ${NAMESPACE}\nrules:\n  - apiGroups: [\"\"]\n    resources: [\"configmaps\"]\n    verbs: [\"get\", \"list\"]\n---\napiVersion: rbac.authorization.k8s.io/v1\nkind: RoleBinding\nmetadata:\n  name: app-config-reader-binding\n  namespace: ${NAMESPACE}\nsubjects:\n  - kind: ServiceAccount\n    name: ${KSA_NAME}\n    namespace: ${NAMESPACE}\nroleRef:\n  kind: Role\n  name: app-config-reader\n  apiGroup: rbac.authorization.k8s.io\n"
           }
+        ],
+        "concepts": [
+          {
+            "term": "Secret Manager",
+            "what": "A Google Cloud service that stores secrets with encryption, versioning, IAM and audit logs.",
+            "whyHere": "The backend reads its database password here instead of from a manifest.",
+            "trap": "Granting access at the project level exposes every secret, so bind per secret."
+          },
+          {
+            "term": "RBAC",
+            "what": "Role-based access control: Kubernetes rules about who can do what to which resources.",
+            "whyHere": "The role limits what the backend's service account can read inside the namespace.",
+            "trap": "RBAC controls Kubernetes API access, not Google Cloud IAM access."
+          }
         ]
       },
       {
         "id": "gke-4",
         "title": "Deploy backend and frontend manifests with health probes",
-        "instructions": "Deploy both tiers and expose them:\n- `deployment.yaml` defines `backend` and `frontend` with CPU and memory `requests`, a `readinessProbe` and a `livenessProbe`\n- `service.yaml` keeps `backend` internal (`ClusterIP`) and puts `frontend` behind a `LoadBalancer`\n- Wait for the rollout before you test",
+        "instructions": "Deploy both tiers and expose them:\n- `deployment.yaml` defines `backend` and `frontend` with CPU and memory requests, a readinessProbe and a livenessProbe\n- `service.yaml` keeps `backend` internal (ClusterIP) and puts `frontend` behind a `LoadBalancer`\n- Wait for the rollout before you test",
         "code": "envsubst < deployment.yaml | kubectl apply -f -\nenvsubst < service.yaml | kubectl apply -f -\nkubectl rollout status deployment/backend -n $NAMESPACE\nkubectl rollout status deployment/frontend -n $NAMESPACE\nkubectl get pods,svc -n $NAMESPACE",
         "expectedOutput": "deployment.apps/backend created\ndeployment.apps/frontend created\nservice/backend created\nservice/frontend created\ndeployment \"backend\" successfully rolled out\ndeployment \"frontend\" successfully rolled out",
         "thinkQuestion": "A pod shows `Running` but receives no traffic from its Service. Which probe controls that, and why?",
@@ -600,12 +808,32 @@ export const SAMPLE_LABS = [
             "name": "service.yaml",
             "content": "# Applied with: envsubst < service.yaml | kubectl apply -f -\napiVersion: v1\nkind: Service\nmetadata:\n  name: backend\n  namespace: ${NAMESPACE}\nspec:\n  type: ClusterIP            # internal only: reachable as http://backend\n  selector: { app: shop, tier: backend }\n  ports:\n    - port: 80\n      targetPort: 8080\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: frontend\n  namespace: ${NAMESPACE}\nspec:\n  type: LoadBalancer         # public entry point\n  selector: { app: shop, tier: frontend }\n  ports:\n    - port: 80\n      targetPort: 80\n"
           }
+        ],
+        "concepts": [
+          {
+            "term": "readinessProbe",
+            "what": "A health check that decides whether a pod should receive traffic.",
+            "whyHere": "New pods join the Service only after they respond, so users never hit a half-started pod.",
+            "trap": "A probe that is too strict keeps pods out of rotation forever."
+          },
+          {
+            "term": "livenessProbe",
+            "what": "A health check that restarts a container when it stops responding.",
+            "whyHere": "It recovers a hung backend automatically without anyone paging.",
+            "trap": "A short timeout can kill slow-starting pods in a restart loop."
+          },
+          {
+            "term": "ClusterIP",
+            "what": "A Service type that gives an internal-only virtual IP reachable inside the cluster.",
+            "whyHere": "The frontend reaches the backend by name, and the internet cannot.",
+            "trap": "A ClusterIP Service is not reachable from your laptop without a port-forward."
+          }
         ]
       },
       {
         "id": "gke-5",
         "title": "Configure the Horizontal Pod Autoscaler and run a load test",
-        "instructions": "Let the frontend scale with demand:\n- `hpa.yaml` targets `50%` average CPU of the pod's request, between `2` and `10` replicas\n- `load-gen.sh` runs a temporary `busybox` pod that hammers the frontend from inside the cluster\n- Watch `kubectl get hpa` in one terminal while the test runs in another, then press `Ctrl+C`",
+        "instructions": "Let the frontend scale with demand using a Horizontal Pod Autoscaler (HPA):\n- `hpa.yaml` targets `50%` average CPU of the pod's request, between `2` and `10` replicas\n- `load-gen.sh` runs a temporary `busybox` pod that hammers the frontend from inside the cluster\n- Watch `kubectl get hpa` in one terminal while the test runs in another, then press `Ctrl+C`",
         "code": "envsubst < hpa.yaml | kubectl apply -f -\n# terminal 1: start the load\nbash load-gen.sh 180\n# terminal 2: watch scaling (Ctrl+C to stop)\nkubectl get hpa frontend -n $NAMESPACE -w",
         "expectedOutput": "NAME       REFERENCE             TARGETS    MINPODS   MAXPODS   REPLICAS   AGE\nfrontend   Deployment/frontend   12%/50%    2         10        2          40s\nfrontend   Deployment/frontend   187%/50%   2         10        2          2m\nfrontend   Deployment/frontend   96%/50%    2         10        6          3m",
         "thinkQuestion": "Why run the load generator inside the cluster instead of from your laptop?",
@@ -624,12 +852,26 @@ export const SAMPLE_LABS = [
             "name": "load-gen.sh",
             "content": "#!/usr/bin/env bash\n# Usage: bash load-gen.sh [seconds]   (default 180)\nset -euo pipefail\n\nNAMESPACE=\"${NAMESPACE:?set NAMESPACE}\"\nDURATION=\"${1:-180}\"\n\necho \"Generating load against http://frontend.${NAMESPACE} for ${DURATION}s...\"\nkubectl run load-gen -n \"$NAMESPACE\" --image=busybox:1.36 \\\n  --restart=Never --rm -i -- /bin/sh -c \\\n  \"end=\\$((\\$(date +%s)+${DURATION})); \\\n   while [ \\$(date +%s) -lt \\$end ]; do wget -q -O- http://frontend >/dev/null; done\"\necho \"Load test finished.\"\n"
           }
+        ],
+        "concepts": [
+          {
+            "term": "HPA",
+            "what": "The Horizontal Pod Autoscaler, which adds or removes pod replicas based on a metric.",
+            "whyHere": "It lets the frontend absorb the load test by scaling from 2 toward 10 pods.",
+            "trap": "Without CPU requests on the pods the HPA shows unknown and never scales."
+          },
+          {
+            "term": "average CPU",
+            "what": "The mean CPU use across pods, shown as a percentage of each pod's CPU request.",
+            "whyHere": "Crossing the 50% target is what triggers new replicas.",
+            "trap": "It is measured against requests, not limits or node capacity."
+          }
         ]
       },
       {
         "id": "gke-6",
         "title": "Inspect scaling events, test a rollback, and tear down",
-        "instructions": "Review what the autoscaler did, then break a release on purpose:\n- Read the `SuccessfulRescale` events from `kubectl describe hpa`\n- Roll `backend` to a tag that does not exist and watch the rollout stall\n- Recover with `kubectl rollout undo`, then delete everything so nothing keeps billing",
+        "instructions": "Review what the autoscaler did, then break a release on purpose:\n- Read the SuccessfulRescale events from `kubectl describe hpa`\n- Roll `backend` to a tag that does not exist and watch the rollout stall\n- Recover with `kubectl rollout undo`, then delete everything so nothing keeps billing",
         "code": "kubectl describe hpa frontend -n $NAMESPACE | tail -n 8\nkubectl set image deployment/backend \\\n  backend=us-docker.pkg.dev/google-samples/containers/gke/hello-app:9.9 \\\n  -n $NAMESPACE\nkubectl rollout status deployment/backend -n $NAMESPACE --timeout=60s\nkubectl rollout undo deployment/backend -n $NAMESPACE\n\n# teardown\nkubectl delete namespace $NAMESPACE\ngcloud secrets delete shop-db-password --quiet\ngcloud iam service-accounts delete $GSA_EMAIL --quiet\ngcloud container clusters delete $CLUSTER_NAME --region $REGION --quiet",
         "expectedOutput": "Normal  SuccessfulRescale  2m  horizontal-pod-autoscaler  New size: 6; reason: cpu resource utilization (percentage of request) above target\nWaiting for deployment \"backend\" rollout to finish: 1 out of 2 new replicas have been updated...\nerror: timed out waiting for the condition\ndeployment.apps/backend rolled back",
         "thinkQuestion": "During the bad rollout, why do users still get responses from the backend?",
@@ -639,7 +881,21 @@ export const SAMPLE_LABS = [
           "The bad rollout stalled without an outage",
           "The cluster, secret and service account are deleted"
         ],
-        "files": []
+        "files": [],
+        "concepts": [
+          {
+            "term": "SuccessfulRescale",
+            "what": "The event Kubernetes records each time the HPA changes the replica count.",
+            "whyHere": "It is the evidence that autoscaling reacted to your load test.",
+            "trap": "Scale-down happens slowly on purpose, so replicas stay high for a while after the load ends."
+          },
+          {
+            "term": "rollout",
+            "what": "The process of gradually replacing old pods with new ones during an update.",
+            "whyHere": "The bad image never becomes ready, so the old pods keep serving users while the rollout stalls.",
+            "trap": "A stalled rollout does not roll itself back, so you must run rollout undo."
+          }
+        ]
       }
     ],
     "quiz": [
@@ -688,5 +944,5 @@ export const SAMPLE_LABS = [
         "explain": "HPA computes utilization as a percentage of the CPU request. With no request there is nothing to measure against."
       }
     ]
-  },
+  }
 ];
