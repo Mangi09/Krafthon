@@ -23,8 +23,10 @@ export const SAMPLE_LABS = [
           'gcloud config set project $PROJECT_ID\ngcloud services enable run.googleapis.com \\\n  cloudbuild.googleapis.com \\\n  artifactregistry.googleapis.com\ngcloud artifacts repositories create apps \\\n  --repository-format=docker --location=$REGION',
         expectedOutput:
           'Updated property [core/project].\nOperation "operations/acf.p2-8841-1c2d" finished successfully.\nCreated repository [apps].',
-        hint:
+        thinkQuestion:
           'Cloud Run does not build your code. Which service turns source into an image, and where does that image have to live before Cloud Run can pull it?',
+        thinkAnswer:
+          'Cloud Build compiles your source into a container image, and Artifact Registry stores that versioned image so Cloud Run can pull and deploy it.',
         checks: [
           'gcloud config get-value project prints my lab project',
           'All three APIs show as ENABLED',
@@ -40,8 +42,10 @@ export const SAMPLE_LABS = [
         code: 'gcloud builds submit --config cloudbuild.yaml \\\n  --substitutions=_TAG=v1 .',
         expectedOutput:
           'DONE\nID: 7c1e2f4a-3b9d-4d0e-9a51-0c8f6e2b7d11\nDURATION: 1M12S\nIMAGES: us-central1-docker.pkg.dev/my-project/apps/orders-api:v1\nSTATUS: SUCCESS',
-        hint:
+        thinkQuestion:
           'Look at the two `FROM` lines in the `Dockerfile`. Why would the second stage copy `node_modules` from the first instead of running `npm ci` again?',
+        thinkAnswer:
+          'Copying the already-installed `node_modules` reuses the first stage\'s work and leaves build-only tooling behind, so the final image stays small and builds stay fast.',
         checks: [
           'Dockerfile and cloudbuild.yaml are in the service root',
           'The build finished with STATUS: SUCCESS',
@@ -69,8 +73,10 @@ export const SAMPLE_LABS = [
           'IMAGE=$REGION-docker.pkg.dev/$PROJECT_ID/apps/orders-api:v1\ngcloud run deploy orders-api --image $IMAGE \\\n  --region $REGION --no-traffic --tag canary \\\n  --allow-unauthenticated\nbash traffic-split.sh canary 10',
         expectedOutput:
           'Service [orders-api] revision [orders-api-00002-kaf] has been deployed and is serving 0 percent of traffic.\nSending 10% of traffic to tag \'canary\'...\nCurrent split:\nREVISION              TRAFFIC  TAG\norders-api-00001-bez  90%\norders-api-00002-kaf  10%      canary',
-        hint:
+        thinkQuestion:
           'If the canary starts throwing 5xx errors at 10%, what is the fastest way to protect the other 90% of users: redeploy, delete, or shift traffic?',
+        thinkAnswer:
+          'Shift traffic. Routing 100% back to the stable revision is an instant config change, while redeploying or deleting is slower and riskier.',
         checks: [
           'A new revision exists with the "canary" tag',
           'traffic-split.sh printed a 90 / 10 split',
@@ -93,8 +99,10 @@ export const SAMPLE_LABS = [
           'gcloud run services update-traffic orders-api \\\n  --region $REGION --to-latest\n\n# clean up\ngcloud run services delete orders-api --region $REGION --quiet\ngcloud artifacts repositories delete apps --location $REGION --quiet',
         expectedOutput:
           'Traffic: 100% orders-api-00002-kaf\nDeleted service [orders-api].\nDeleted repository [apps].',
-        hint:
+        thinkQuestion:
           'What two numbers would you compare between the canary and the stable revision before deciding to promote?',
+        thinkAnswer:
+          'Compare the error rate (5xx responses) and the latency (for example p95) of the canary against the stable revision under similar traffic.',
         checks: [
           'Canary error rate matched the stable revision',
           '100% of traffic now points at the new revision',
@@ -165,8 +173,10 @@ export const SAMPLE_LABS = [
           "jq -r '.[] | select(.latency_ms > 1000) | [.route, .latency_ms, .db_ms] | @tsv' sample-logs.json \\\n  | sort -k2 -nr | head",
         expectedOutput:
           'GET /orders\t2487\t2431\nGET /orders\t2398\t2340\nGET /orders\t2310\t2254\nGET /orders\t2276\t2219',
-        hint:
+        thinkQuestion:
           'If latency_ms is 2,300 and db_ms is 2,250, is the problem in your application code, the network, or the database?',
+        thinkAnswer:
+          'The database. About 98% of the request time is spent in the query, so tuning application code or the network would barely help.',
         checks: [
           'I listed every request slower than 1 second',
           'I identified the route with the highest latency',
@@ -188,8 +198,10 @@ export const SAMPLE_LABS = [
         code: 'psql "$DATABASE_URL" -f query-fix.sql',
         expectedOutput:
           'Limit  (cost=0.43..61.20 rows=20) (actual time=0.041..0.088 rows=20 loops=1)\n  ->  Index Scan using idx_orders_customer_created on orders\n        Index Cond: (customer_id = 4821)\nPlanning Time: 0.214 ms\nExecution Time: 0.121 ms\nCREATE INDEX',
-        hint:
+        thinkQuestion:
           'The query filters on `customer_id` and sorts by `created_at`. Which column order in a composite index lets Postgres do both without a separate sort?',
+        thinkAnswer:
+          'Put `customer_id` first (equality filter) and `created_at DESC` second. Postgres can then jump to one customer\'s rows already sorted and stop after the `LIMIT`, with no separate sort.',
         checks: [
           'EXPLAIN showed a Seq Scan on orders before the fix',
           'The new index was created without errors',
@@ -212,8 +224,10 @@ export const SAMPLE_LABS = [
           'hey -z 30s -c 25 "$API_URL/orders?customer_id=4821" | grep -E "95%|Requests/sec"',
         expectedOutput:
           '  95% in 0.0412 secs\n  Requests/sec:\t1184.3012',
-        hint:
+        thinkQuestion:
           'Why is p95 a better health signal for users than the average response time?',
+        thinkAnswer:
+          'Averages hide slow outliers. p95 shows the latency the slowest 5% of users actually experience, which is where incidents like this show up first.',
         checks: [
           'p95 dropped well below the 2.4 s baseline',
           'No increase in error responses during the test',

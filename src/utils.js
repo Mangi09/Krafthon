@@ -132,8 +132,11 @@ export function cleanLab(lab) {
     title: (s.title || '').trim() || 'Untitled step',
     checks: (s.checks || []).map((c) => c.trim()).filter(Boolean),
     expectedOutput: s.expectedOutput || '',
+    thinkQuestion: s.thinkQuestion ?? s.hint ?? '',
+    thinkAnswer: s.thinkAnswer || '',
     files: s.files || [],
   }));
+  l.steps.forEach((st) => { delete st.hint; });
   l.vars = (l.vars || [])
     .map((v) => ({ ...v, name: String(v.name || '').replace(/[^A-Za-z0-9_]/g, '') }))
     .filter((v) => v.name);

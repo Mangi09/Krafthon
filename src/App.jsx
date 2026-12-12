@@ -35,7 +35,7 @@ const DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
 const STORE_KEY = 'kraftlab-studio-v1';
 
 const blankStep = () => ({
-  id: uid(), title: '', instructions: '', code: '', expectedOutput: '', hint: '', checks: [''], files: [],
+  id: uid(), title: '', instructions: '', code: '', expectedOutput: '', thinkQuestion: '', thinkAnswer: '', checks: [''], files: [],
 });
 const blankLab = () => ({
   id: uid(), isNew: true, icon: 'flask', title: '', hook: '', difficulty: 'Beginner', time: '20 min',
@@ -50,9 +50,15 @@ function loadStore() {
       if (d && Array.isArray(d.labs) && d.labs.length) {
         // migrate labs saved by an older build (no Key Passport / expected output fields)
         d.labs = d.labs.map((l) => {
-          if (l.vars !== undefined) return l;
+          const stale = l.vars === undefined || l.steps.some((st) => st.thinkQuestion === undefined);
+          if (!stale) return l;
           const fresh = SAMPLE_LABS.find((x) => x.id === l.id);
-          return fresh ? clone(fresh) : { ...l, vars: [] };
+          if (fresh) return clone(fresh);
+          return {
+            ...l,
+            vars: l.vars || [],
+            steps: l.steps.map((st) => (st.thinkQuestion === undefined ? { ...st, thinkQuestion: st.hint || '', thinkAnswer: '' } : st)),
+          };
         });
         return d;
       }
@@ -422,9 +428,9 @@ function TopBar({ labs, active, mode, setMode, onSelect, onNew, onPassport, fill
 /* Sidebar                                                             */
 /* ------------------------------------------------------------------ */
 function StatusIcon({ done, active, n }) {
-  if (done) return <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ok text-white"><Check className="h-3 w-3" strokeWidth={3} /></span>;
-  if (active) return <span className="flex h-5 w-5 shrink-0 items-center justify-center"><span className="h-2 w-2 rounded-full bg-primary" /></span>;
-  return <span className="flex h-5 w-5 shrink-0 items-center justify-center text-xs font-medium text-mute">{n}</span>;
+  if (done) return <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ok text-white"><Check className="h-2.5 w-2.5" strokeWidth={3.5} /></span>;
+  if (active) return <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center"><span className="h-2 w-2 rounded-full bg-primary" /></span>;
+  return <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center text-[11px] font-medium leading-none text-mute">{n}</span>;
 }
 
 function ProgressRing({ done, total }) {
@@ -450,7 +456,7 @@ function FileTree({ files, onOpen }) {
             {!last && <span aria-hidden className="absolute bottom-0 left-0 top-0 border-l border-branch" />}
             <span aria-hidden className="absolute left-0 top-0 h-3.5 w-4 rounded-bl-lg border-b border-l border-branch" />
             <button type="button" onClick={() => onOpen(f)} title={f.name}
-              className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-xs text-ink/80 transition hover:bg-ice hover:text-ink">
+              className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-[11.5px] text-ink/80 transition hover:bg-ice hover:text-ink">
               <FileIcon name={f.name} className="h-4 w-4" />
               <span className="truncate">{f.name}</span>
             </button>
@@ -489,14 +495,14 @@ function Sidebar({ lab, cursor, goTo, openFile, isDone, doneCount, quizScore, qu
                 <li key={s.id}>
                   <div className={`flex items-center rounded-lg transition ${active ? 'bg-sky' : 'hover:bg-ice'}`}>
                     <button type="button" onClick={() => goTo(i)} aria-current={active ? 'step' : undefined}
-                      className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left">
+                      className="flex min-w-0 flex-1 items-start gap-2 px-2 py-1.5 text-left">
                       <StatusIcon done={isDone(s)} active={active} n={i + 1} />
-                      <span className={`truncate text-sm ${active ? 'font-semibold text-primaryh' : 'text-ink/80'}`}>{s.title}</span>
+                      <span className={`text-[12.5px] leading-snug ${active ? 'font-semibold text-primaryh' : 'text-ink/80'}`}>{s.title}</span>
                     </button>
                     {hasFiles && (
                       <button type="button" aria-label={filesOpen ? 'Hide files' : 'Show files'} aria-expanded={filesOpen}
                         onClick={() => setClosedFiles({ ...closedFiles, [s.id]: filesOpen })}
-                        className="mr-1 rounded-md p-1 text-mute transition hover:bg-white hover:text-ink">
+                        className="mr-1 mt-1 self-start rounded-md p-1 text-mute transition hover:bg-white hover:text-ink">
                         <ChevronRight className={`h-4 w-4 transition ${filesOpen ? 'rotate-90' : ''}`} />
                       </button>
                     )}
@@ -508,9 +514,9 @@ function Sidebar({ lab, cursor, goTo, openFile, isDone, doneCount, quizScore, qu
             {hasQuiz && (
               <li>
                 <button type="button" onClick={() => goTo('quiz')} aria-current={cursor === 'quiz' ? 'step' : undefined}
-                  className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition ${cursor === 'quiz' ? 'bg-sky' : 'hover:bg-ice'}`}>
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center"><FlagD className="h-4 w-4 text-amberic" /></span>
-                  <span className={`min-w-0 flex-1 truncate text-sm ${cursor === 'quiz' ? 'font-semibold text-primaryh' : 'text-ink/80'}`}>End-of-Lab Quick Check</span>
+                  className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition ${cursor === 'quiz' ? 'bg-sky' : 'hover:bg-ice'}`}>
+                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center"><FlagD className="h-4 w-4 text-amberic" /></span>
+                  <span className={`min-w-0 flex-1 text-[12.5px] leading-snug ${cursor === 'quiz' ? 'font-semibold text-primaryh' : 'text-ink/80'}`}>End-of-Lab Quick Check</span>
                   {quizAnswered > 0 && <span className={`${pill} bg-amberbg !px-2 !py-0.5 text-amberfg`}>{quizScore}/{lab.quiz.length}</span>}
                 </button>
               </li>
@@ -583,23 +589,32 @@ function StepCard({ lab, step, index, progress, values, toggleCheck, toggleManua
         </div>
       )}
 
-      {step.hint && (
+      {(step.thinkQuestion || step.thinkAnswer) && (
         <div className="mt-5 rounded-xl bg-canvas p-3.5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amberbg"><LightbulbD className="h-[18px] w-[18px] text-amberic" /></span>
-              <div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amberbg"><LightbulbD className="h-[18px] w-[18px] text-amberic" /></span>
+              <div className="min-w-0">
                 <p className="text-sm font-semibold text-ink">Pause &amp; Think</p>
-                <p className="text-xs text-mute">Try to answer in your head before revealing.</p>
+                {step.thinkQuestion && <RichText text={step.thinkQuestion} className="mt-1 text-gray-700" />}
               </div>
             </div>
-            <button type="button" aria-expanded={hintOpen} onClick={() => setHintOpen(!hintOpen)} className={btnIce}>
-              {hintOpen ? 'Hide Hint' : 'Reveal Hint'}
-              <ChevronDown className={`h-4 w-4 transition ${hintOpen ? 'rotate-180' : ''}`} />
-            </button>
+            {step.thinkAnswer && (
+              <button type="button" aria-expanded={hintOpen} onClick={() => setHintOpen(!hintOpen)} className={`${btnIce} shrink-0`}>
+                {hintOpen ? 'Hide Answer' : 'Reveal Answer'}
+                <ChevronDown className={`h-4 w-4 transition ${hintOpen ? 'rotate-180' : ''}`} />
+              </button>
+            )}
           </div>
-          {hintOpen && (
-            <RichText text={step.hint} className="pop mt-3 !max-w-none rounded-xl bg-amberbg px-4 py-3 text-amberfg" />
+          {step.thinkAnswer && (
+            <div aria-hidden={!hintOpen} className={`grid transition-[grid-template-rows,visibility] duration-300 ease-out ${hintOpen ? 'visible grid-rows-[1fr]' : 'invisible grid-rows-[0fr]'}`}>
+              <div className="overflow-hidden">
+                <div className="mt-3 rounded-xl bg-amberbg px-4 py-3">
+                  <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-amberic">Answer</p>
+                  <RichText text={step.thinkAnswer} className="!max-w-none text-amberfg" />
+                </div>
+              </div>
+            </div>
           )}
         </div>
       )}
@@ -897,8 +912,12 @@ function StepEditor({ step, index, count, update, remove, toast }) {
           <textarea rows={3} className={`${areaCls} font-mono text-[13px]`} placeholder="What the learner should see, e.g. STATUS: SUCCESS. Lines with SUCCESS, %, Index Scan etc. are highlighted." value={step.expectedOutput || ''} onChange={(e) => update({ expectedOutput: e.target.value })} />
         </div>
         <div>
-          <label className={labelCls}>Hint (Pause &amp; Think)</label>
-          <textarea rows={2} className={areaCls} placeholder="A question that makes the learner think before moving on." value={step.hint} onChange={(e) => update({ hint: e.target.value })} />
+          <label className={labelCls}>Pause &amp; Think Question</label>
+          <textarea rows={2} className={areaCls} placeholder="A question learners should think about first. Always visible." value={step.thinkQuestion || ''} onChange={(e) => update({ thinkQuestion: e.target.value })} />
+        </div>
+        <div>
+          <label className={labelCls}>Answer to Reveal</label>
+          <textarea rows={2} className={areaCls} placeholder="A clear 1-2 sentence answer, shown when the learner clicks Reveal Answer." value={step.thinkAnswer || ''} onChange={(e) => update({ thinkAnswer: e.target.value })} />
         </div>
 
         <div>
