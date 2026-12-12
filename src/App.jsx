@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Container, Cloud, Rocket, Database, Activity, FileCode2, Check, ChevronDown, ChevronRight,
+  Container, Cloud, Rocket, Database, Activity, Check, ChevronDown, ChevronRight,
   PanelLeftClose, PanelLeftOpen, Copy, Download, Terminal, Lightbulb, X, Plus, Trash2, Upload,
   Eye, Pencil, Sparkles, Clock, ListChecks, FlaskConical, RotateCcw, ArrowRight, ArrowLeft,
   Link2, CircleCheck, CircleX, FileText, Save, FileDown, Layers, Trophy, Server, ShieldCheck,
@@ -12,18 +12,25 @@ import {
   uid, clone, copyText, downloadBlob, fileKind, highlightLine, byteSize, curlCommand, cleanLab,
   substituteSegments, isKeyLine,
 } from './utils.js';
+import { LabBadge, FileIcon, duo } from './icons.jsx';
 
 /* ------------------------------------------------------------------ */
 /* constants                                                           */
 /* ------------------------------------------------------------------ */
+const KeyRoundD = duo(KeyRound);
+const TrophyD = duo(Trophy);
+const FlagD = duo(Flag);
+const LightbulbD = duo(Lightbulb);
+const GaugeD = duo(Gauge);
+const ClockD = duo(Clock);
+const LayersD = duo(Layers);
+const TerminalD = duo(Terminal);
+
 const ICONS = {
   container: Container, cloud: Cloud, rocket: Rocket, database: Database, activity: Activity,
   flask: FlaskConical, server: Server, shield: ShieldCheck, gauge: Gauge,
 };
-const LabIcon = ({ name, className = 'h-5 w-5' }) => {
-  const I = ICONS[name] || FlaskConical;
-  return <I className={className} strokeWidth={2} />;
-};
+const LabIcon = ({ name, className = 'h-8 w-8' }) => <LabBadge name={name} className={className} />;
 const DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
 const STORE_KEY = 'kraftlab-studio-v1';
 
@@ -133,7 +140,7 @@ function CodeBlock({ code, values, toast }) {
     <div className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-code">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
         <span className="flex items-center gap-2 font-mono text-xs text-[#8B949E]">
-          <Terminal className="h-3.5 w-3.5" /> terminal
+          <TerminalD className="h-3.5 w-3.5" /> terminal
           {applied > 0 && <span className="rounded-full bg-primary/25 px-2 py-0.5 font-sans text-[10px] font-semibold text-[#93C5FD]">{applied} value{applied > 1 ? 's' : ''} applied</span>}
         </span>
         <CopyButton text={text} onCopied={toast} />
@@ -157,9 +164,9 @@ function ExpectedOutput({ text }) {
           <CheckBadge className="h-3 w-3" /> Verify output
         </span>
       </div>
-      <div className="scroll-dark flex-1 overflow-y-auto px-4 py-3 font-mono text-[13px] leading-5 text-[#9DA7B3]">
+      <div className="scroll-dark min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-3 font-mono text-[13px] leading-5 text-[#9DA7B3]">
         {lines.map((ln, i) => (
-          <div key={i} className={`-mx-4 whitespace-pre-wrap break-words border-l-2 px-4 py-1 ${isKeyLine(ln) ? 'border-emerald-400 bg-emerald-500/15 text-emerald-300' : 'border-transparent'}`}>{ln === '' ? ' ' : ln}</div>
+          <div key={i} className={`-mx-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere] border-l-2 px-4 py-1 ${isKeyLine(ln) ? 'border-emerald-400 bg-emerald-500/15 text-emerald-300' : 'border-transparent'}`}>{ln === '' ? ' ' : ln}</div>
         ))}
       </div>
     </div>
@@ -204,7 +211,7 @@ function FileChip({ file, onOpen }) {
       onClick={() => onOpen(file)}
       className="inline-flex items-center gap-2 rounded-lg bg-ice px-3 py-1.5 font-mono text-xs text-ink transition hover:bg-ice2"
     >
-      <FileCode2 className="h-4 w-4 text-mute" /> {file.name}
+      <FileIcon name={file.name} className="h-4 w-4" /> {file.name}
     </button>
   );
 }
@@ -231,8 +238,8 @@ function FileModal({ file, lab, onClose, toast }) {
       <div role="dialog" aria-modal="true" aria-label={`Preview of ${file.name}`}
         className="pop flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-[18px] border border-gray-100 bg-white shadow-2xl">
         <div className="flex items-center gap-3 border-b border-gray-100 px-6 py-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tile text-white">
-            <FileCode2 className="h-5 w-5" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ice">
+            <FileIcon name={file.name} className="h-6 w-6" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -288,7 +295,7 @@ function KeyPassport({ lab, values, setValue, clearAll, onClose }) {
       <aside role="dialog" aria-modal="true" aria-label="Key Passport"
         className="slide flex h-full w-[860px] max-w-full flex-col rounded-l-[18px] bg-white shadow-2xl">
         <div className="flex items-center gap-3 border-b border-gray-100 px-6 py-4">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-tile text-white"><KeyRound className="h-5 w-5" /></span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky text-primary"><KeyRoundD className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-semibold text-ink">Key Passport</h2>
             <p className="text-xs text-mute">Paste your own values. They are substituted live into the step commands. {vars.length > 0 && `${filled} of ${vars.length} set.`}</p>
@@ -346,9 +353,7 @@ function LabSwitcher({ labs, active, onSelect, onNew }) {
     <div className="relative min-w-0 shrink" ref={ref}>
       <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}
         className="group flex items-center gap-2.5 rounded-full py-1.5 pl-2 pr-3 text-left transition hover:bg-ice">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-tile text-white">
-          <LabIcon name={active.icon} className="h-3.5 w-3.5" />
-        </span>
+        <LabIcon name={active.icon} className="h-7 w-7" />
         <span className="min-w-0">
           <span className="block whitespace-nowrap text-base font-semibold tracking-tight text-ink">{active.title || 'Untitled Lab'}</span>
         </span>
@@ -360,9 +365,7 @@ function LabSwitcher({ labs, active, onSelect, onNew }) {
             <button key={l.id} type="button" role="option" aria-selected={l.id === active.id}
               onClick={() => { onSelect(l.id); setOpen(false); }}
               className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${l.id === active.id ? 'bg-ice' : 'hover:bg-ice/60'}`}>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-tile text-white">
-                <LabIcon name={l.icon} className="h-4 w-4" />
-              </span>
+              <LabIcon name={l.icon} className="h-9 w-9" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold text-ink">{l.title}</span>
                 <span className="block text-xs text-mute">{l.steps.length} steps - {l.difficulty} - {l.time}</span>
@@ -384,16 +387,24 @@ function LabSwitcher({ labs, active, onSelect, onNew }) {
   );
 }
 
-function TopBar({ labs, active, mode, setMode, onSelect, onNew, onPassport, filled }) {
+function TopBar({ labs, active, mode, setMode, onSelect, onNew, onPassport, filled, sidebarOpen, toggleSidebar }) {
   return (
-    <header className="flex h-[52px] shrink-0 items-center justify-between gap-4 rounded-[18px] bg-white px-3">
-      <div className="flex min-w-0 items-center gap-2">
-        <LabSwitcher labs={labs} active={active} onSelect={onSelect} onNew={onNew} />
-        <button type="button" onClick={onPassport} aria-label="Open Key Passport"
-          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-sky py-1.5 pl-3 pr-2 text-sm font-semibold text-primaryh transition hover:bg-sky2">
-          <KeyRound className="h-4 w-4" /> <span className="hidden sm:inline">Key Passport</span>
-          <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold leading-none text-white" title={`${filled} of ${(active.vars || []).length} values set`}>{(active.vars || []).length}</span>
+    <header className="flex h-14 shrink-0 items-center justify-between gap-4 rounded-[18px] bg-white px-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="shrink-0 font-serif text-2xl font-bold tracking-tight text-brand">LabsKraft</span>
+        <button type="button" onClick={toggleSidebar} aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'} aria-expanded={sidebarOpen}
+          className="shrink-0 rounded-lg p-1.5 text-mute transition hover:bg-ice hover:text-ink">
+          {sidebarOpen ? <PanelLeftClose className="h-5 w-5" /> : <PanelLeftOpen className="h-5 w-5" />}
         </button>
+        <span aria-hidden className="h-5 w-px shrink-0 bg-gray-200" />
+        <div className="flex min-w-0 items-center gap-2">
+          <LabSwitcher labs={labs} active={active} onSelect={onSelect} onNew={onNew} />
+          <button type="button" onClick={onPassport} aria-label="Open Key Passport"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-sky py-1.5 pl-3 pr-2 text-sm font-semibold text-primaryh transition hover:bg-sky2">
+            <KeyRoundD className="h-4 w-4" /> <span className="hidden sm:inline">Key Passport</span>
+            <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold leading-none text-white" title={`${filled} of ${(active.vars || []).length} values set`}>{(active.vars || []).length}</span>
+          </button>
+        </div>
       </div>
       <div role="tablist" aria-label="Mode" className="flex shrink-0 rounded-full bg-ice p-0.5">
         {[['learner', 'Learner', Eye], ['author', 'Author', Pencil]].map(([k, label, I]) => (
@@ -440,7 +451,7 @@ function FileTree({ files, onOpen }) {
             <span aria-hidden className="absolute left-0 top-0 h-3.5 w-4 rounded-bl-lg border-b border-l border-branch" />
             <button type="button" onClick={() => onOpen(f)} title={f.name}
               className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-xs text-ink/80 transition hover:bg-ice hover:text-ink">
-              <FileCode2 className="h-3.5 w-3.5 shrink-0 text-mute" />
+              <FileIcon name={f.name} className="h-4 w-4" />
               <span className="truncate">{f.name}</span>
             </button>
           </li>
@@ -450,47 +461,16 @@ function FileTree({ files, onOpen }) {
   );
 }
 
-function Sidebar({ lab, collapsed, setCollapsed, cursor, goTo, openFile, isDone, doneCount, quizScore, quizAnswered }) {
+function Sidebar({ lab, cursor, goTo, openFile, isDone, doneCount, quizScore, quizAnswered }) {
   const [listOpen, setListOpen] = useState(true);
   const [closedFiles, setClosedFiles] = useState({});
   const total = lab.steps.length;
   const hasQuiz = lab.quiz && lab.quiz.length > 0;
-  const logo = <span className="font-serif text-2xl font-bold leading-none tracking-tight text-brand" aria-label="LabsKraft">L</span>;
-  const shell = 'flex shrink-0 flex-col rounded-[18px] bg-white';
-
-  if (collapsed) {
-    return (
-      <aside className={`${shell} w-14 items-center gap-2 py-3`}>
-        {logo}
-        <button type="button" aria-label="Expand sidebar" onClick={() => setCollapsed(false)}
-          className="rounded-lg p-1.5 text-mute transition hover:bg-ice hover:text-ink"><PanelLeftOpen className="h-5 w-5" /></button>
-        <div className="mt-1 flex min-h-0 flex-col items-center gap-0.5 overflow-y-auto scroll-thin">
-          {lab.steps.map((s, i) => (
-            <button key={s.id} type="button" title={s.title} aria-label={`Step ${i + 1}: ${s.title}`} onClick={() => goTo(i)}
-              className={`rounded-lg p-1.5 ${cursor === i ? 'bg-sky' : 'hover:bg-ice'}`}>
-              <StatusIcon done={isDone(s)} active={cursor === i} n={i + 1} />
-            </button>
-          ))}
-          {hasQuiz && (
-            <button type="button" title="End-of-Lab Quick Check" aria-label="End-of-Lab Quick Check" onClick={() => goTo('quiz')}
-              className={`rounded-lg p-1.5 ${cursor === 'quiz' ? 'bg-sky' : 'hover:bg-ice'}`}>
-              <Flag className="h-5 w-5 text-amberic" />
-            </button>
-          )}
-        </div>
-      </aside>
-    );
-  }
+  const shell = 'flex h-full shrink-0 flex-col rounded-[18px] bg-white';
 
   return (
-    <aside className={`${shell} w-[272px]`}>
-      <div className="flex items-center justify-between px-4 pb-2 pt-3">
-        <span className="truncate font-serif text-2xl font-bold tracking-tight text-brand">LabsKraft</span>
-        <button type="button" aria-label="Collapse sidebar" onClick={() => setCollapsed(true)}
-          className="rounded-lg p-1.5 text-mute transition hover:bg-ice hover:text-ink"><PanelLeftClose className="h-[18px] w-[18px]" /></button>
-      </div>
-
-      <div className="px-3 pt-2">
+    <aside className={`${shell} w-[272px]`} aria-label="Lab sidebar">
+      <div className="px-3 pt-3">
         <button type="button" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}
           className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-mute transition hover:bg-ice/60">
           Lab Steps
@@ -529,7 +509,7 @@ function Sidebar({ lab, collapsed, setCollapsed, cursor, goTo, openFile, isDone,
               <li>
                 <button type="button" onClick={() => goTo('quiz')} aria-current={cursor === 'quiz' ? 'step' : undefined}
                   className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition ${cursor === 'quiz' ? 'bg-sky' : 'hover:bg-ice'}`}>
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center"><Flag className="h-3.5 w-3.5 text-amberic" /></span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center"><FlagD className="h-4 w-4 text-amberic" /></span>
                   <span className={`min-w-0 flex-1 truncate text-sm ${cursor === 'quiz' ? 'font-semibold text-primaryh' : 'text-ink/80'}`}>End-of-Lab Quick Check</span>
                   {quizAnswered > 0 && <span className={`${pill} bg-amberbg !px-2 !py-0.5 text-amberfg`}>{quizScore}/{lab.quiz.length}</span>}
                 </button>
@@ -549,7 +529,7 @@ function Sidebar({ lab, collapsed, setCollapsed, cursor, goTo, openFile, isDone,
         </div>
         <button type="button" disabled={!hasQuiz} onClick={() => goTo('quiz')} aria-label="Jump to Quick Check"
           className="flex w-full items-center justify-center gap-1.5 rounded-full bg-ice px-3 py-2 text-xs font-semibold text-ink transition hover:bg-ice2 disabled:opacity-50">
-          <Trophy className="h-3.5 w-3.5 text-amberic" /> {hasQuiz ? 'Jump to Quick Check' : 'No quick check'}
+          <TrophyD className="h-4 w-4 text-amberic" /> {hasQuiz ? 'Jump to Quick Check' : 'No quick check'}
         </button>
       </div>
     </aside>
@@ -564,9 +544,9 @@ function MissionHeader({ lab }) {
     <section className="border-b border-gray-100 pb-4">
       <p className="line-clamp-3 max-w-[68ch] text-sm leading-[1.6] text-mute">{lab.hook}</p>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
-        <span className={`${pill} bg-ice text-ink`}><Gauge className="h-3.5 w-3.5" /> {lab.difficulty}</span>
-        <span className={`${pill} bg-ice text-ink`}><Clock className="h-3.5 w-3.5" /> {lab.time}</span>
-        <span className={`${pill} bg-ice text-ink`}><Layers className="h-3.5 w-3.5" /> {lab.steps.length} steps</span>
+        <span className={`${pill} bg-ice text-ink`}><GaugeD className="h-4 w-4 text-amberic" /> {lab.difficulty}</span>
+        <span className={`${pill} bg-ice text-ink`}><ClockD className="h-4 w-4 text-primary" /> {lab.time}</span>
+        <span className={`${pill} bg-ice text-ink`}><LayersD className="h-4 w-4 text-violet-600" /> {lab.steps.length} steps</span>
       </div>
     </section>
   );
@@ -607,7 +587,7 @@ function StepCard({ lab, step, index, progress, values, toggleCheck, toggleManua
         <div className="mt-5 rounded-xl bg-canvas p-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amberbg"><Lightbulb className="h-4 w-4 text-amberic" /></span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amberbg"><LightbulbD className="h-[18px] w-[18px] text-amberic" /></span>
               <div>
                 <p className="text-sm font-semibold text-ink">Pause &amp; Think</p>
                 <p className="text-xs text-mute">Try to answer in your head before revealing.</p>
@@ -720,7 +700,7 @@ function QuizCard({ lab, answers, answer, reset, score }) {
           ))}
         </div>
         <span className={`${pill} bg-amberbg !px-3 !py-1.5 text-sm text-amberfg`} aria-live="polite">
-          <Trophy className="h-4 w-4 text-amberic" /> Score {score} / {n}
+          <TrophyD className="h-4 w-4 text-amberic" /> Score {score} / {n}
         </span>
       </div>
     </div>
@@ -943,7 +923,7 @@ function StepEditor({ step, index, count, update, remove, toast }) {
             <ul className="mb-3 space-y-2">
               {step.files.map((f, i) => (
                 <li key={f.name + i} className="flex items-center gap-3 rounded-lg bg-canvas px-3 py-2">
-                  <FileCode2 className="h-4 w-4 text-mute" />
+                  <FileIcon name={f.name} className="h-4 w-4" />
                   <span className="flex-1 truncate font-mono text-sm text-ink">{f.name}</span>
                   <span className="text-xs text-mute">{byteSize(f.content)}</span>
                   <button type="button" aria-label={`Remove ${f.name}`} onClick={() => update({ files: step.files.filter((_, j) => j !== i) })}
@@ -1014,7 +994,7 @@ function AuthorView({ draft, setDraft, startFrom, onSave, onExport, toast }) {
 
       <section className="border-b border-gray-100 py-6" aria-label="Key Passport Variables">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><KeyRound className="h-4 w-4 text-mute" /> Key Passport Variables <span className="text-mute">({(draft.vars || []).length})</span></h2>
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><KeyRoundD className="h-4 w-4 text-primary" /> Key Passport Variables <span className="text-mute">({(draft.vars || []).length})</span></h2>
           <button type="button" onClick={() => set({ vars: [...(draft.vars || []), { name: '', bornIn: '', whereToFind: '', usedIn: '', ifWrong: '' }] })} className={btnIce}><Plus className="h-4 w-4" /> Add Variable</button>
         </div>
         {(draft.vars || []).length === 0 && <p className="text-sm text-mute">Define values learners must carry between steps (like PROJECT_ID). Use them in commands as $NAME.</p>}
@@ -1039,7 +1019,7 @@ function AuthorView({ draft, setDraft, startFrom, onSave, onExport, toast }) {
       </section>
 
       <div className="flex items-center justify-between pt-6">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><Layers className="h-4 w-4 text-mute" /> Steps <span className="text-mute">({draft.steps.length})</span></h2>
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><LayersD className="h-4 w-4 text-violet-600" /> Steps <span className="text-mute">({draft.steps.length})</span></h2>
         <button type="button" onClick={addStep} className={btnIce}><Plus className="h-4 w-4" /> Add Step</button>
       </div>
 
@@ -1055,7 +1035,7 @@ function AuthorView({ draft, setDraft, startFrom, onSave, onExport, toast }) {
 
       {draft.quiz && draft.quiz.length > 0 && (
         <p className="mb-5 flex items-center gap-2 rounded-xl bg-ice px-4 py-3 text-sm text-ink">
-          <Trophy className="h-4 w-4 text-amberic" /> This lab keeps its {draft.quiz.length}-question Quick Check.
+          <TrophyD className="h-4 w-4 text-amberic" /> This lab keeps its {draft.quiz.length}-question Quick Check.
         </p>
       )}
 
@@ -1172,11 +1152,16 @@ export default function App() {
   const goToAny = (c) => { if (mode !== 'learner') setMode('learner'); setCursor(c); };
 
   return (
-    <div className="flex h-full gap-2.5 bg-canvas p-2.5 text-ink">
-      <Sidebar lab={lab} collapsed={collapsed} setCollapsed={setCollapsed} cursor={mode === 'learner' ? safeCursor : null} goTo={goToAny}
-        openFile={setModalFile} isDone={isDone} doneCount={doneCount} quizScore={quizScore} quizAnswered={quizAnswered} />
-      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-        <TopBar labs={labs} active={lab} mode={mode} setMode={enterMode} onSelect={selectLab} onNew={newLab} onPassport={() => setPassportOpen(true)} filled={filledVars} />
+    <div className="flex h-full flex-col gap-2.5 bg-canvas p-2.5 text-ink">
+      <TopBar labs={labs} active={lab} mode={mode} setMode={enterMode} onSelect={selectLab} onNew={newLab}
+        onPassport={() => setPassportOpen(true)} filled={filledVars} sidebarOpen={!collapsed} toggleSidebar={() => setCollapsed(!collapsed)} />
+      <div className="flex min-h-0 flex-1">
+        <div className={`shrink-0 overflow-hidden transition-[width,visibility] duration-300 ease-out ${collapsed ? 'invisible w-0' : 'visible w-[282px]'}`} aria-hidden={collapsed}>
+          <div className="h-full w-[282px] pr-2.5">
+            <Sidebar lab={lab} cursor={mode === 'learner' ? safeCursor : null} goTo={goToAny}
+              openFile={setModalFile} isDone={isDone} doneCount={doneCount} quizScore={quizScore} quizAnswered={quizAnswered} />
+          </div>
+        </div>
         <main ref={mainRef} className="relative min-h-0 flex-1 overflow-y-auto rounded-[18px] bg-white scroll-thin">
           {mode === 'learner' ? (
             <div className="mx-auto max-w-5xl px-8 py-6">
