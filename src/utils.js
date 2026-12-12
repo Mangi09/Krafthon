@@ -108,7 +108,7 @@ export function substituteSegments(code, values = {}) {
   return out;
 }
 
-const KEY_LINE = /STATUS:\s*SUCCESS|\bSUCCESS\b|\bENABLED\b|finished successfully|Index Scan|\d+\s*%|\bHTTP\/[\d.]+ 200\b|\bhealthy\b|\bDeployed\b|\bCREATE INDEX\b/i;
+const KEY_LINE = /STATUS:\s*SUCCESS|\bSUCCESS\b|\bENABLED\b|finished successfully|Index Scan|^[\w.-]+\s+\d+%(\s+\w+)?\s*$|^\s*\d+%\s+in\b|^Traffic:\s*\d+%|\bHTTP\/[\d.]+ 200\b|\bhealthy\b|\bCREATE INDEX\b/i;
 export const isKeyLine = (line) => KEY_LINE.test(line);
 
 export const byteSize = (s) => {

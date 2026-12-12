@@ -18,7 +18,7 @@ export const SAMPLE_LABS = [
         id: 'cr-1',
         title: 'Prepare your project and enable APIs',
         instructions:
-          'Point the gcloud CLI at your lab project and switch on the three APIs Cloud Run needs: Cloud Run itself, Cloud Build to build the image, and Artifact Registry to store it.',
+          'Point the `gcloud` CLI at your lab project, then enable the three APIs this lab needs:\n- `run.googleapis.com` to run the service on Cloud Run\n- `cloudbuild.googleapis.com` to build the image\n- `artifactregistry.googleapis.com` to store it\nFinally, create a Docker repository named `apps` in `$REGION`.',
         code:
           'gcloud config set project $PROJECT_ID\ngcloud services enable run.googleapis.com \\\n  cloudbuild.googleapis.com \\\n  artifactregistry.googleapis.com\ngcloud artifacts repositories create apps \\\n  --repository-format=docker --location=$REGION',
         expectedOutput:
@@ -36,12 +36,12 @@ export const SAMPLE_LABS = [
         id: 'cr-2',
         title: 'Containerize the service and build the image',
         instructions:
-          'Download the Dockerfile and cloudbuild.yaml into the service folder, then submit the build. The Dockerfile uses a multi-stage build so the final image only carries production dependencies.',
+          'Download both files into the service folder, then submit the build from the service root:\n- `Dockerfile` uses a multi-stage build, so the final image only carries production dependencies\n- `cloudbuild.yaml` builds the image and pushes `orders-api:v1` to Artifact Registry',
         code: 'gcloud builds submit --config cloudbuild.yaml \\\n  --substitutions=_TAG=v1 .',
         expectedOutput:
           'DONE\nID: 7c1e2f4a-3b9d-4d0e-9a51-0c8f6e2b7d11\nDURATION: 1M12S\nIMAGES: us-central1-docker.pkg.dev/my-project/apps/orders-api:v1\nSTATUS: SUCCESS',
         hint:
-          'Look at the two FROM lines in the Dockerfile. Why would the second stage copy node_modules from the first instead of running npm ci again?',
+          'Look at the two `FROM` lines in the `Dockerfile`. Why would the second stage copy `node_modules` from the first instead of running `npm ci` again?',
         checks: [
           'Dockerfile and cloudbuild.yaml are in the service root',
           'The build finished with STATUS: SUCCESS',
@@ -64,7 +64,7 @@ export const SAMPLE_LABS = [
         id: 'cr-3',
         title: 'Deploy and canary-split the traffic',
         instructions:
-          'Deploy the image as a new revision that receives no traffic, tag it "canary", then use the helper script to send 10% of requests to it while the rest stay on the stable revision.',
+          'Deploy the image as a new revision that gets no traffic, then split traffic:\n- Deploy with `--no-traffic --tag canary` so the revision gets its own test URL\n- Run `traffic-split.sh` to send 10% of requests to the `canary` tag\n- The remaining 90% stays on the stable revision',
         code:
           'IMAGE=$REGION-docker.pkg.dev/$PROJECT_ID/apps/orders-api:v1\ngcloud run deploy orders-api --image $IMAGE \\\n  --region $REGION --no-traffic --tag canary \\\n  --allow-unauthenticated\nbash traffic-split.sh canary 10',
         expectedOutput:
@@ -88,7 +88,7 @@ export const SAMPLE_LABS = [
         id: 'cr-4',
         title: 'Verify, promote, and clean up',
         instructions:
-          'Watch the error rate on the canary for a few minutes. If it matches the baseline, promote it to 100%. Then delete the lab resources so nothing keeps billing.',
+          'Watch the error rate on the `canary` revision for a few minutes. If it matches the baseline, promote it with `--to-latest`. Then clean up so nothing keeps billing:\n- Delete the `orders-api` service\n- Delete the `apps` repository',
         code:
           'gcloud run services update-traffic orders-api \\\n  --region $REGION --to-latest\n\n# clean up\ngcloud run services delete orders-api --region $REGION --quiet\ngcloud artifacts repositories delete apps --location $REGION --quiet',
         expectedOutput:
@@ -160,7 +160,7 @@ export const SAMPLE_LABS = [
         id: 'lat-1',
         title: 'Find the slowest route in the logs',
         instructions:
-          'Download the sample request logs and rank requests by latency. Compare total latency with time spent in the database to see where the time is really going.',
+          'Download `sample-logs.json` and rank requests by latency:\n- Keep requests slower than `1000` ms\n- Compare `latency_ms` with `db_ms` to see where the time goes\n- Note which `route` is slowest',
         code:
           "jq -r '.[] | select(.latency_ms > 1000) | [.route, .latency_ms, .db_ms] | @tsv' sample-logs.json \\\n  | sort -k2 -nr | head",
         expectedOutput:
@@ -184,12 +184,12 @@ export const SAMPLE_LABS = [
         id: 'lat-2',
         title: 'Explain the query and add the missing index',
         instructions:
-          'Run EXPLAIN ANALYZE on the slow query to confirm a sequential scan, then apply the fix from query-fix.sql. The index is built concurrently so production writes are not blocked.',
+          'Run `EXPLAIN ANALYZE` on the slow query to confirm a sequential scan, then apply `query-fix.sql`:\n- Build the index with `CREATE INDEX CONCURRENTLY` so writes are not blocked\n- Run `ANALYZE orders` to refresh planner statistics\n- Re-run `EXPLAIN` and look for an `Index Scan`',
         code: 'psql "$DATABASE_URL" -f query-fix.sql',
         expectedOutput:
           'Limit  (cost=0.43..61.20 rows=20) (actual time=0.041..0.088 rows=20 loops=1)\n  ->  Index Scan using idx_orders_customer_created on orders\n        Index Cond: (customer_id = 4821)\nPlanning Time: 0.214 ms\nExecution Time: 0.121 ms\nCREATE INDEX',
         hint:
-          'The query filters on customer_id and sorts by created_at. Which column order in a composite index lets Postgres do both without a separate sort?',
+          'The query filters on `customer_id` and sorts by `created_at`. Which column order in a composite index lets Postgres do both without a separate sort?',
         checks: [
           'EXPLAIN showed a Seq Scan on orders before the fix',
           'The new index was created without errors',
@@ -207,7 +207,7 @@ export const SAMPLE_LABS = [
         id: 'lat-3',
         title: 'Prove the fix under load',
         instructions:
-          'One fast request proves nothing. Replay realistic traffic against the endpoint and compare p95 latency before and after the index.',
+          'One fast request proves nothing. Replay realistic traffic with `hey` and compare p95 latency before and after the index:\n- Use `-z 30s` for a 30 second run\n- Use `-c 25` for 25 concurrent users\n- Compare the `95%` line with your earlier baseline',
         code:
           'hey -z 30s -c 25 "$API_URL/orders?customer_id=4821" | grep -E "95%|Requests/sec"',
         expectedOutput:

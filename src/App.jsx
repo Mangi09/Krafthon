@@ -84,7 +84,7 @@ function Highlighted({ text, name, numbers = false }) {
   const { comment } = fileKind(name);
   const lines = (text || '').replace(/\n$/, '').split('\n');
   return (
-    <pre className="scroll-thin overflow-auto font-mono text-[13px] leading-6">
+    <pre className="scroll-dark overflow-auto font-mono text-[13px] leading-6">
       <code>
         {lines.map((ln, i) => (
           <div key={i} className="flex">
@@ -138,8 +138,8 @@ function CodeBlock({ code, values, toast }) {
         </span>
         <CopyButton text={text} onCopied={toast} />
       </div>
-      <div className="flex-1 p-4">
-        <pre className="scroll-thin overflow-auto font-mono text-[13px] leading-6 text-[#E6EDF3]">
+      <div className="min-h-0 flex-1 p-4">
+        <pre className="scroll-dark overflow-auto font-mono text-[13px] leading-6 text-[#E6EDF3]">
           <code>{segs.map((g, i) => (g.sub ? <span key={i} className="rounded bg-primary/25 px-0.5 text-[#93C5FD]">{g.t}</span> : <span key={i}>{g.t}</span>))}</code>
         </pre>
       </div>
@@ -157,15 +157,42 @@ function ExpectedOutput({ text }) {
           <CheckBadge className="h-3 w-3" /> Verify output
         </span>
       </div>
-      <div className="flex-1 py-3">
-        <pre className="scroll-thin overflow-auto font-mono text-[13px] leading-6 text-[#9DA7B3]">
-          <code>
-            {lines.map((ln, i) => (
-              <div key={i} className={`whitespace-pre px-4 ${isKeyLine(ln) ? 'border-l-2 border-ok bg-ok/10 text-emerald-300' : 'border-l-2 border-transparent'}`}>{ln === '' ? ' ' : ln}</div>
-            ))}
-          </code>
-        </pre>
+      <div className="scroll-dark flex-1 overflow-y-auto px-4 py-3 font-mono text-[13px] leading-5 text-[#9DA7B3]">
+        {lines.map((ln, i) => (
+          <div key={i} className={`-mx-4 whitespace-pre-wrap break-words border-l-2 px-4 py-1 ${isKeyLine(ln) ? 'border-emerald-400 bg-emerald-500/15 text-emerald-300' : 'border-transparent'}`}>{ln === '' ? ' ' : ln}</div>
+        ))}
       </div>
+    </div>
+  );
+}
+
+function Inline({ text }) {
+  return text.split(/(`[^`]+`)/g).map((p, i) => (
+    p.length > 2 && p.startsWith('`') && p.endsWith('`')
+      ? <code key={i} className="rounded-md bg-[#F3F4F6] px-1.5 py-0.5 font-mono text-[12.5px] text-[#111827]">{p.slice(1, -1)}</code>
+      : <span key={i}>{p}</span>
+  ));
+}
+
+// Tiny formatter: `inline code` pills, "- " bullet lists, blank-line-free paragraphs.
+function RichText({ text, className = '' }) {
+  const blocks = [];
+  (text || '').split('\n').forEach((raw) => {
+    const line = raw.trimEnd();
+    const m = line.match(/^\s*-\s+(.*)$/);
+    const last = blocks[blocks.length - 1];
+    if (m) {
+      if (last && last.type === 'ul') last.items.push(m[1]);
+      else blocks.push({ type: 'ul', items: [m[1]] });
+    } else if (line.trim()) blocks.push({ type: 'p', text: line.trim() });
+  });
+  return (
+    <div className={`max-w-[68ch] space-y-2 text-sm leading-[1.6] ${className}`}>
+      {blocks.map((b, i) => (b.type === 'ul' ? (
+        <ul key={i} className="list-disc space-y-1 pl-5 marker:text-gray-400">
+          {b.items.map((it, j) => <li key={j}><Inline text={it} /></li>)}
+        </ul>
+      ) : <p key={i}><Inline text={b.text} /></p>))}
     </div>
   );
 }
@@ -220,7 +247,7 @@ function FileModal({ file, lab, onClose, toast }) {
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-auto bg-code p-5 scroll-thin">
+        <div className="min-h-0 flex-1 overflow-auto bg-code p-5 scroll-dark">
           <Highlighted text={file.content} name={file.name} numbers />
         </div>
 
@@ -535,7 +562,7 @@ function Sidebar({ lab, collapsed, setCollapsed, cursor, goTo, openFile, isDone,
 function MissionHeader({ lab }) {
   return (
     <section className="border-b border-gray-100 pb-4">
-      <p className="line-clamp-2 text-sm leading-relaxed text-mute">{lab.hook}</p>
+      <p className="line-clamp-3 max-w-[68ch] text-sm leading-[1.6] text-mute">{lab.hook}</p>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         <span className={`${pill} bg-ice text-ink`}><Gauge className="h-3.5 w-3.5" /> {lab.difficulty}</span>
         <span className={`${pill} bg-ice text-ink`}><Clock className="h-3.5 w-3.5" /> {lab.time}</span>
@@ -560,10 +587,10 @@ function StepCard({ lab, step, index, progress, values, toggleCheck, toggleManua
         {done && <span className={`${pill} bg-emerald-50 text-emerald-700`}><Check className="h-3.5 w-3.5" strokeWidth={3} /> Complete</span>}
       </div>
       <h2 className="text-xl font-semibold tracking-tight text-ink">{step.title}</h2>
-      {step.instructions && <p className="mt-2 text-sm leading-relaxed text-gray-700">{step.instructions}</p>}
+      {step.instructions && <RichText text={step.instructions} className="mt-2 text-gray-700" />}
 
       {(step.code || step.expectedOutput) && (
-        <div className={`mt-5 grid gap-3 ${step.code && step.expectedOutput ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
+        <div className={`mt-5 grid items-stretch gap-3 ${step.code && step.expectedOutput ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
           {step.code && <CodeBlock code={step.code} values={values} toast={toast} />}
           {step.expectedOutput && <ExpectedOutput text={step.expectedOutput} />}
         </div>
@@ -592,7 +619,7 @@ function StepCard({ lab, step, index, progress, values, toggleCheck, toggleManua
             </button>
           </div>
           {hintOpen && (
-            <p className="pop mt-3 rounded-xl bg-amberbg px-4 py-3 text-sm leading-relaxed text-amberfg">{step.hint}</p>
+            <RichText text={step.hint} className="pop mt-3 !max-w-none rounded-xl bg-amberbg px-4 py-3 text-amberfg" />
           )}
         </div>
       )}
@@ -878,6 +905,7 @@ function StepEditor({ step, index, count, update, remove, toast }) {
         </div>
         <div>
           <label className={labelCls}>Instructions</label>
+          <p className="-mt-1 mb-1.5 text-xs text-mute">Tip: wrap code in `backticks` and start a line with "- " for a bullet list.</p>
           <textarea rows={3} className={areaCls} placeholder="Short, concrete instructions for the learner." value={step.instructions} onChange={(e) => update({ instructions: e.target.value })} />
         </div>
         <div>

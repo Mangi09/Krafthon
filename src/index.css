@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 html, body, #root { height: 100%; }
-body { background: #F6F7F9; color: #111827; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+body { background: #F6F7F9; color: #111827; font-family: 'Google Sans', 'Plus Jakarta Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 ::selection { background: #E2E8F5; }
 .scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
 .scroll-thin::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 8px; }
@@ -25,3 +25,8 @@ body { background: #F6F7F9; color: #111827; font-family: Inter, system-ui, -appl
 @keyframes flipin { from { opacity: 0; transform: perspective(1200px) rotateY(-70deg) scale(.95); } to { opacity: 1; transform: none; } }
 .flipin { animation: flipin .6s cubic-bezier(.2, .8, .2, 1); }
 @media (prefers-reduced-motion: reduce) { .flip-inner { transition: none; } .deal, .flipin { animation: none; } }
+
+.scroll-dark { scrollbar-width: thin; scrollbar-color: #30363D transparent; }
+.scroll-dark::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll-dark::-webkit-scrollbar-thumb { background: #30363D; border-radius: 8px; }
+.scroll-dark::-webkit-scrollbar-track, .scroll-dark::-webkit-scrollbar-corner { background: transparent; }
